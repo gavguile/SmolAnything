@@ -4,7 +4,17 @@ Status: **Draft**. Items marked **[OPEN]** still need a decision.
 
 ## 1. Goal
 
-Take a trained ONNX model and produce a smaller and/or faster ONNX model whose outputs stay close to the original's on a calibration dataset. An LLM drives the process. It reads analysis results, proposes edits to the graph and weights, and accepts or rejects each edit based on automatic checks.
+**Find the parts of a trained ONNX model that can be well approximated or simplified, or that barely matter at all, and optimize them.**
+
+This is a discovery tool, not a tool that optimizes toward a fixed target. There is no set goal such as a latency budget or a target size. The repo looks for *potential*:
+
+- chunks that can be **approximated** well by something cheaper,
+- chunks that can be **simplified** (fewer channels, lower rank, a simpler op),
+- chunks that are **not important** to the network at all and can be removed.
+
+For each chunk found, it shows the evidence and an optimized replacement. The result should be useful to the model's developer, both as an optimized model and as insight into where the network has redundancy.
+
+An LLM drives the process. It reads analysis results, proposes candidate chunks and replacements, and accepts or rejects them based on automatic checks on the calibration dataset.
 
 ### Core idea: local approximation
 
@@ -48,8 +58,9 @@ Sparsity is always **structured**. Removing many weights from one layer is fine,
 | Model | `.onnx` | **[OPEN]** Opset range to support; models with external data files (>2 GB)? |
 | Calibration data | `.npy` (one file per model input, or `.npz` keyed by input name) | **[OPEN]** Exact layout; how many samples are needed |
 | Labels (optional) | `.npy` | Lets us check task accuracy, not only how closely outputs match the original |
-| Output model | `.onnx` | Must pass the ONNX checker and run in ONNX Runtime |
-| Edit log | JSON/YAML | Every edit applied, with its metrics; can be replayed |
+| **Findings report** | Markdown (+ JSON) | Main output. For each chunk: what it is, what it could be replaced with (or that it can be removed), local and global error, what it saves, and how confident we are |
+| Optimized model | `.onnx` | All accepted replacements applied. Must pass the ONNX checker and run in ONNX Runtime |
+| Edit log | JSON/YAML | Every edit tried, with its metrics; can be replayed |
 
 ## 3. Pipeline Overview
 
@@ -63,7 +74,7 @@ load ONNX ──► analyze ──► rank candidates ──► LLM proposes edi
            ▼
      evaluate on calibration split ──► accept / reject ──► log
            │
-           └──► repeat until budget or quality limit reached
+           └──► repeat until no promising candidates remain
                        │
                        ▼
                final check on held-out split
@@ -118,7 +129,7 @@ The tools write compact, readable reports for the LLM. They must never dump raw 
 **Scoring a candidate.**
 1. Local error: how well the replacement reproduces Y_out on the region (fast, used to filter candidates).
 2. Global error: put the replacement into the full model and measure the end-to-end metrics (§4.6). The decision to accept is made on this.
-3. Cost saved: parameters, FLOPs, measured latency.
+3. What it saves: parameters, FLOPs, and optionally measured latency. This is reported, not used as a target.
 
 ### 4.4 Transform Library (deterministic)
 
@@ -133,7 +144,7 @@ The LLM can only edit through these transforms. Each one is a pure function: (gr
 
 ### 4.5 LLM Agent Layer
 
-- The LLM sees analysis reports, the current metrics, the edit history and the budget.
+- The LLM sees analysis reports, the current metrics, and the edit history.
 - It proposes edits as structured tool calls (a region plus a replacement family and its parameters, from the transform library above).
 - It can also ask for more analysis (e.g. "sensitivity of layer X at 25/50%", or "local error of a rank-32 approximation of region Y").
 - Implemented as Claude Code skills and/or a standalone agent loop using the Claude API. **[OPEN]** Which one first?
@@ -142,14 +153,16 @@ The LLM can only edit through these transforms. Each one is a pure function: (gr
 
 - After each edit: ONNX checker, shape inference, and a test run in ONNX Runtime.
 - Metrics against the original model: output MSE, cosine similarity, top-1 agreement (for classifiers), and task accuracy if labels are given.
-- Cost metrics: parameter count, FLOPs, measured latency, file size.
+- Savings metrics (reported only): parameter count, FLOPs, measured latency, file size.
 - Accept an edit only if quality stays within tolerance. Otherwise roll back.
 - Calibration data is split into a *search* part (used inside the loop) and a *held-out* part (used only for the final check).
 
 ## 5. Acceptance Criteria
 
-- **[OPEN]** Quality tolerance, e.g. top-1 agreement ≥ 99%, or a relative output error below a set limit.
-- **[OPEN]** Target: parameter reduction, latency reduction, or both?
+There is no target for size or speed. A chunk is reported as a finding if its replacement keeps the global quality within tolerance, and it saves something or makes the model simpler.
+
+- **[OPEN]** Quality tolerance, e.g. top-1 agreement ≥ 99%, or a relative output error below a set limit. This could be set per finding, so the report can say "removable at 0.1% error, rank-16 at 0.02%".
+- Findings are ranked by *potential* (what they save relative to the error they cost). The developer decides which ones to keep.
 
 ## 6. Target Models (first iteration)
 
