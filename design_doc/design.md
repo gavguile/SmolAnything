@@ -23,7 +23,7 @@ The network is cut into **very small regions** (§4.3). For each region we recor
 Why very small regions: **a small calibration set is enough, with little risk of overfitting.**
 
 - **Few parameters per fit.** A small replacement has only a few parameters, so few samples constrain it well.
-- **Many data points per sample.** In a ViT, every token of every image is one input→output pair. One 518×518 image gives about 1,370 tokens per layer.
+- **Many data points per sample.** In a ViT, every token of every image is one input→output pair. One 504×504 image gives about 1,300 tokens per layer.
 - **Simple fits.** All fits are closed-form linear least squares with ridge regularization, which has very little capacity to overfit.
 
 Risks of this approach and how v1 handles them:
@@ -52,14 +52,21 @@ Classical algorithms find *signals*: low activations, small weight norms, low-ra
 
 | Item | Format |
 |---|---|
-| Model | One `.onnx` file: opset 17, static input shape 1×3×518×518, single-image input, depth output only, no external data files |
-| Calibration data | `pixel_values.npy` with shape N×3×518×518, already preprocessed exactly as the model expects |
-| Ground-truth set | `gt_images.npy` + `gt_depth.npy`: NYUv2 test split, used only for the final check (§4.6) |
+| Model | One `.onnx` file plus its external data file. The v1 model is [`onnx-community/depth-anything-v3-small`](https://huggingface.co/onnx-community/depth-anything-v3-small) (§6) |
+| Calibration data | `pixel_values.npy` with shape N×1×3×504×504 (batch, views, channels, height, width), already preprocessed exactly as the model expects |
+| Ground-truth set | `gt_pixel_values.npy` + `gt_depth.npy`: NYUv2 test split, used only for the final check (§4.6) |
 | Report | `report.md`: one Markdown file (§4.7) |
 | Edit log | `edits.json`: every edit applied, in order. Replaying it rebuilds the optimized model |
 | Optimized model | `.onnx`: all applied findings. Rebuilt from the edit log and not stored in git |
 
-Two scripts outside the core tool create these inputs: `scripts/export_da3.py` (PyTorch → ONNX) and `scripts/prepare_nyu.py` (NYUv2 → `.npy`).
+### Example setup
+
+Two scripts let a user set up the example in a few minutes and start experimenting:
+
+- `scripts/download_model.py`: downloads the DA3-Small ONNX model (`onnx/model.onnx` + `onnx/model.onnx_data`) from Hugging Face into `models/da3-small/`.
+- `scripts/download_nyu.py`: downloads the labeled NYUv2 dataset (`nyu_depth_v2_labeled.mat`) and the official train/test split. It resizes and normalizes the images and writes `data/nyu/pixel_values.npy` (train split, calibration), `data/nyu/gt_pixel_values.npy` and `data/nyu/gt_depth.npy` (test split, ground truth).
+
+`models/` and `data/` are gitignored.
 
 ## 3. Pipeline
 
@@ -86,7 +93,9 @@ load ONNX ──► split into regions ──► analyze ──► write report.
 
 ### 4.1 Model Loader
 
-- Load with `onnx` and run shape inference.
+- Load with `onnx`, including the external data file.
+- Fix the dynamic input shape to 1×1×3×504×504, then constant-fold with `onnxsim`. This removes the many shape-computation ops (Shape, Gather, Reshape …) that the dynamic export contains, so the transformer blocks become easy to recognize.
+- Run shape inference.
 - Build an internal graph view: nodes, initializers, producer/consumer maps.
 - Fold LayerScale factors into the preceding linear layer at load time.
 - To capture activations, add intermediate tensors as graph outputs and run the model in ONNX Runtime.
@@ -103,14 +112,14 @@ Results are written into `report.md` as compact tables. No raw tensors.
 
 ### 4.3 Regions and Local Approximation
 
-**Regions.** Only the transformer blocks of the backbone are regions in v1. The depth head stays unchanged. Each transformer block has two regions:
+**Regions.** Only the transformer blocks of the backbone are regions in v1. The depth head stays unchanged. DA3-Small has **12 blocks** with width 384, **6 heads** of size 64, MLP width 1536, and LayerScale (`ls1`, `ls2`). From block 4 on, attention also uses RoPE and q/k LayerNorms. Both work per head, so head reduction can slice them per head. ONNX node names follow the PyTorch modules (`/backbone/blocks.<i>/attn/…`, `/backbone/blocks.<i>/mlp/…`), which makes the blocks easy to locate. Each transformer block has two regions:
 
 - **Attention sub-block:** LayerNorm → attention → output projection. Its output is the branch that is added to the residual stream.
 - **MLP sub-block:** LayerNorm → fc1 → GELU → fc2. Same.
 
 A whole transformer block is the coarser level of region.
 
-**Activation capture.** For each region, (X_in, Y_out) pairs are computed with ONNX Runtime and kept in memory. Tokens are randomly subsampled to at most **50,000 rows per region** (fixed seed).
+**Activation capture.** For each region, (X_in, Y_out) pairs are computed with ONNX Runtime and kept in memory. One 504×504 image gives 36×36 = 1,296 patch tokens. Tokens are randomly subsampled to at most **50,000 rows per region** (fixed seed).
 
 **Sequential fitting.** X_in always comes from the **current, already-modified** model. Y_out (the branch output) always comes from the **original** model. This way each replacement also corrects drift from earlier replacements.
 
@@ -154,8 +163,8 @@ Implemented as **Claude Code skills**. Each analysis tool, fit, transform and ve
 ### 4.6 Verification
 
 - After each edit: ONNX checker, shape inference, and a test run in ONNX Runtime.
-- **Quality metric during the loop:** AbsRel of the edited model's depth map against the **original model's** depth map, averaged over all pixels and images.
-- **Calibration data:** 1,000 images from the NYUv2 training split, split once **800 search / 200 held-out** with a fixed seed. The loop only uses the search split.
+- **Quality metric during the loop:** AbsRel of the edited model's `predicted_depth` against the **original model's** `predicted_depth`, averaged over all pixels and images. The other outputs (`confidence`, `extrinsics`, `intrinsics`) stay in the graph but are not evaluated in v1.
+- **Calibration data:** the 795 images of the labeled NYUv2 training split, split once **80% search / 20% held-out** (636 / 159) with a fixed seed. The loop only uses the search split.
 - **Final check of the combined result:**
   1. AbsRel against the original model on the held-out split.
   2. AbsRel against **ground-truth depth** on the NYUv2 test split, for both the original and the optimized model, with median scale alignment. If the optimized model's AbsRel is lower, it is "a little better".
@@ -193,19 +202,26 @@ The report is both the **main output for the developer** and the **working base 
 
 ## 6. Target Model
 
-**Depth Anything 3 Small** (DINOv2 ViT backbone + depth head), exported to ONNX at 518×518 with single-image input and depth output only. Calibration and ground truth come from NYUv2 (§4.6). Because of this, v1 findings are validated on indoor scenes only.
+**Depth Anything 3 Small** (DINOv2 ViT backbone + depth head), using the ready-made ONNX export [`onnx-community/depth-anything-v3-small`](https://huggingface.co/onnx-community/depth-anything-v3-small) (Apache-2.0):
+
+- opset 18, fp32, weights in an external data file (~105 MB, ~26M parameters);
+- input `pixel_values` with dynamic shape [batch, views, 3, height, width], fixed to 1×1×3×504×504 by the loader (§4.1);
+- outputs `predicted_depth`, `confidence`, `extrinsics`, `intrinsics`.
+
+Calibration and ground truth come from NYUv2 (§4.6). Because of this, v1 findings are validated on indoor scenes only.
 
 ## 7. Risks
 
 - Overfitting to the calibration set → small regions, ridge fits, held-out split, ground-truth check on a separate split.
 - Indoor-only calibration data → findings may not hold outdoors. The report states this.
-- ONNX export of DA3 may need fixes (e.g. ops that don't export cleanly) → handled in `scripts/export_da3.py`.
-- Finding transformer blocks reliably in the ONNX graph → pattern matching on the exported graph, tested against the known block count.
+- The dynamic-shape export may not fully simplify, or may behave differently at a fixed shape → the loader checks that the simplified model gives the same outputs as the original on a few calibration images.
+- The preprocessing (resolution, mean/std) must match what DA3 expects → `scripts/download_nyu.py` uses DA3's own preprocessing settings, and a sanity check compares predicted depth with ground truth before any optimization.
+- Finding transformer blocks reliably in the ONNX graph → match on the node-name prefixes, tested against the known count of 12 blocks.
 - The LLM makes invalid edits → it can only use the transform library, and every edit is validated and can be rolled back.
 
 ## 8. Tech Stack
 
-Python, `onnx`, `onnxruntime`, `numpy`. PyTorch only in `scripts/export_da3.py`. Claude Code skills for the harness.
+Python, `onnx`, `onnxruntime`, `onnxsim`, `numpy`. Example scripts additionally use `huggingface_hub`, `h5py` (the NYUv2 `.mat` file) and `Pillow`. Claude Code skills for the harness.
 
 ## 9. Later (out of scope for v1)
 
