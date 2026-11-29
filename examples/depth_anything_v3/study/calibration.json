@@ -134,5 +134,82 @@
   "delta1": 0.8825108653962501,
   "params_saved": 110376,
   "local_error": 0.0297875569181452
+ },
+ "R014 width=1152": {
+  "region": "R014",
+  "node": "/backbone/blocks.1/mlp/fc1/MatMul",
+  "spec": "width=1152",
+  "global_error": 0.01428240309315182,
+  "absrel": 0.10624000834249848,
+  "delta_absrel": -0.000883280353717486,
+  "delta1": 0.8833014011695046,
+  "params_saved": 295296,
+  "local_error": 0.11222883030460361
+ },
+ "R014 width=768": {
+  "region": "R014",
+  "node": "/backbone/blocks.1/mlp/fc1/MatMul",
+  "spec": "width=768",
+  "global_error": 0.023294476837398617,
+  "absrel": 0.10801407125769952,
+  "delta_absrel": 0.0008907825614835468,
+  "delta1": 0.8792342549178872,
+  "params_saved": 590592,
+  "local_error": 0.22436627849054946
+ },
+ "R016 rank=144": {
+  "region": "R016",
+  "node": "/backbone/blocks.2/attn/qkv/MatMul",
+  "spec": "rank=144",
+  "global_error": 0.008543729293171706,
+  "absrel": 0.10764469184687743,
+  "delta_absrel": 0.0005214031506614591,
+  "delta1": 0.8806453719770192,
+  "params_saved": 221040,
+  "local_error": 0.07928253022872003
+ },
+ "R017 rank=96": {
+  "region": "R017",
+  "node": "/backbone/blocks.2/attn/proj/MatMul",
+  "spec": "rank=96",
+  "global_error": 0.012640703914931141,
+  "absrel": 0.10826114938802311,
+  "delta_absrel": 0.0011378606918071438,
+  "delta1": 0.8803060526769176,
+  "params_saved": 73632,
+  "local_error": 0.17260755258239527
+ },
+ "R019 rank=153": {
+  "region": "R019",
+  "node": "/backbone/blocks.2/mlp/fc1/MatMul",
+  "spec": "rank=153",
+  "global_error": 0.0212124330224227,
+  "absrel": 0.10864913758653749,
+  "delta_absrel": 0.0015258488903215212,
+  "delta1": 0.8785809595083243,
+  "params_saved": 295911,
+  "local_error": 0.15810479211855058
+ },
+ "R020 rank=153": {
+  "region": "R020",
+  "node": "/backbone/blocks.2/mlp/fc2/MatMul",
+  "spec": "rank=153",
+  "global_error": 0.01953972024726891,
+  "absrel": 0.10822136287181568,
+  "delta_absrel": 0.0010980741755997059,
+  "delta1": 0.878964094198217,
+  "params_saved": 295911,
+  "local_error": 0.279225622528462
+ },
+ "R021 width=1152": {
+  "region": "R021",
+  "node": "/backbone/blocks.2/mlp/fc1/MatMul",
+  "spec": "width=1152",
+  "global_error": 0.012569427305105917,
+  "absrel": 0.10823171648456051,
+  "delta_absrel": 0.0011084277883445376,
+  "delta1": 0.8795144465159972,
+  "params_saved": 295296,
+  "local_error": 0.1428240838621172
  }
 }

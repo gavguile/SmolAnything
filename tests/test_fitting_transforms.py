@@ -121,3 +121,18 @@ def test_wrong_level_and_bad_rank_rejected(tmp_path):
         T.fit(g, lin, T.Spec.parse("remove"), ctx)
     with pytest.raises(T.TransformError):
         T.fit(g, lin, T.Spec.parse("rank=15"), ctx)  # would not save parameters
+
+
+def test_select_channels_finds_informative_channels():
+    from llm_assisted_pruning.fitting import select_channels
+
+    rng = np.random.default_rng(0)
+    X = rng.normal(size=(3000, 12))
+    X[:, 7] = X[:, 3] + 1e-3 * rng.normal(size=3000)  # channel 7 duplicates channel 3
+    Y = X[:, [1, 3, 5]] @ rng.normal(size=(3, 4))
+    keep = select_channels(X, Y, 3)
+    assert set(keep) in ({1, 3, 5}, {1, 7, 5})
+    # grouped columns (as for a k×k conv): 4 channels of 3 columns each, only channel 2 matters
+    Xg = rng.normal(size=(2000, 12))
+    Yg = Xg[:, 6:9] @ rng.normal(size=(3, 2))
+    assert select_channels(Xg, Yg, 1, group=3).tolist() == [2]

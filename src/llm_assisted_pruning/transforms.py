@@ -15,11 +15,12 @@ import onnx
 from onnx import helper
 
 from . import activations as act
-from .fitting import principal_directions, relative_error, ridge
+from .fitting import principal_directions, relative_error, ridge, select_channels
 from .graph import Graph, attr, set_attr
 from .regions import LinearOp, Region, linear_op
 
 MAX_ROWS = 50_000
+SELECTION = "lsq"  # "lsq": least-squares backward elimination; "importance": top-k by weight norm × RMS
 
 
 class TransformError(Exception):
@@ -190,7 +191,7 @@ def fit_width(cur: Graph, region: Region, spec: Spec, ctx: FitContext) -> Fitted
     else:
         if not 1 <= spec.k < hidden:
             raise TransformError(f"width must be between 1 and {hidden - 1} (hidden width is {hidden})")
-        keep = np.sort(np.argsort(importance)[::-1][: spec.k])
+        keep = select_channels(X, Y, spec.k, group=kk) if SELECTION == "lsq" else np.sort(np.argsort(importance)[::-1][: spec.k])
     cols = _channel_columns(keep, kk)
     W, bias = ridge(X[:, cols], Y)
     local = relative_error(X[:, cols].astype(np.float64) @ W + bias, Y)

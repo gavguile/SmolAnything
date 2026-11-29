@@ -1,0 +1,58 @@
+---
+name: optimize
+description: Find and apply simplifications in an ONNX model study - read the report, form hypotheses about which chunks can be removed, narrowed or made low-rank, test them with `lap fit`, apply verified ones with `lap apply`, record findings and reasoning in report.md, and finish with `lap finalize`. Use when the user wants to prune, compress, shrink or optimize a model that has a study (created by the setup-study skill).
+---
+
+# Optimize a model study
+
+You make the optimization decisions. The tool `lap` (on the PATH while this plugin is enabled; `bin/lap` in a checkout of the plugin repository) finds regions, computes signals, fits replacements and verifies them. Scripts can read signals; your job is to interpret them **in the context of the whole network** and decide what is worth trying, the way an experienced engineer would.
+
+## Ground rules
+
+- Every change goes through `lap apply`. Never edit `edits.json`, the model, or anything between `<!-- lap:begin N -->` and `<!-- lap:end N -->` markers in `report.md` (sections 1, 2, 3 and 5 are generated).
+- You own sections **4 (Findings)** and **6 (Experiment log)** of `report.md`. Findings are never deleted, only given a new status. Every decision gets a one-line reason.
+- Commit the study after every applied finding and at the end of the session (`report.md`, `edits.json`), with a message that says what changed.
+- Work until no promising candidate is left, then run `lap finalize`. Do not stop after the first success.
+
+## Start of a session
+
+1. Read `context.md` and the whole `report.md`. If the report is missing, the analysis is outdated, or `lap evaluate` complains, run `lap analyze <study>` first.
+2. Add a session header line to section 6: date, your model name, current state (from section 1).
+3. Run `lap evaluate <study>` to see the current global error and parameter count.
+
+## How to think about candidates
+
+Signals from section 3 and what they suggest:
+
+| Signal | Suggests | Replacement |
+|---|---|---|
+| Residual branch with low ablation error | the block barely changes the network | `remove` |
+| Pair where few channels hold 90-99% of the importance (high Gini), or dead channels | hidden layer is over-provisioned | `width=<k>` |
+| Linear op whose output rank (99% energy) is far below its width | outputs live in a low-dimensional subspace | `rank=<r>` |
+| Pair without activation (`Conv → Conv`, `MatMul → MatMul`) | the two ops are one linear map | `width=<k>` with small k, or `rank` on either op |
+| Low input coverage (< 0.5) | the calibration data does not exercise all input directions | lower confidence; prefer conservative sizes |
+
+Then apply judgement the signals alone don't capture:
+
+- **Position matters.** Early layers feed everything after them; errors there propagate. Layers right before an output head shape the final output directly. Heads and decoders of large pretrained models are often heavily over-provisioned relative to their backbones.
+- **Size matters.** Rank candidates by *savings per unit of error*. A region holding 5% of the parameters at 0.1% error beats a region holding 0.5% at the same error.
+- **Combine evidence.** Low output rank *and* high Gini *and* low ablation error on the same block is much stronger than any one of them.
+- **Sequential fitting helps you.** Later replacements are fitted against the original model's outputs, so they partly correct errors of earlier edits. After applying edits upstream, candidates downstream may become cheaper; re-screen them.
+- **Use `context.md`.** If the user says a certain output detail matters (e.g. fine edges), be careful with the layers that produce it.
+
+## The loop
+
+1. **Pick a candidate** with a stated reason. Add it to section 4 as `proposed` with the next finding ID (`F001`, `F002`, …).
+2. **Screen quickly:** `lap fit <study> <region> <replacement>` (quick subset, seconds). For `width`/`rank`, find the smallest size within the limit by trying a few values (e.g. halve until it fails, then bisect). Screen several candidates before verifying any.
+3. **Verify:** `lap fit <study> <region> <replacement> --full`. Update the finding with local error, error increase, savings and confidence, and set it to `verified` or `rejected`.
+4. **Apply** verified findings, best potential first: `lap apply <study> <region> <replacement> --finding F00x`. Set the finding to `applied` and commit.
+5. **Log** every experiment as one line in section 6 (command, result, decision).
+6. Keep an eye on the **budget**: the combined result must stay within the combined limit (section 1) on the held-out split. When the current global error approaches it, only apply findings with very good savings per error.
+
+If an applied finding turns out to block better options, `lap undo <study> <E-id>` removes it and every later edit (they were fitted on top of it); re-apply the later ones if wanted.
+
+## Finish
+
+1. `lap finalize <study>`: checks the combined result on the held-out split (dropping the lowest-potential edits if needed), writes `optimized.onnx`, runs the evaluation command on the original and optimized model, and writes section 5.
+2. Update section 4 for any dropped findings (back to `verified`) and write a short summary at the top of section 4: what was found, where the redundancy is, what was ruled out and why.
+3. Commit, and tell the user the result: parameter and MAC savings, global error, and the evaluation command's numbers.

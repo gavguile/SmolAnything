@@ -27,6 +27,49 @@ def ridge(X: np.ndarray, Y: np.ndarray, lam: float = RIDGE) -> tuple[np.ndarray,
     return W, b
 
 
+def select_channels(X: np.ndarray, Y: np.ndarray, k: int, group: int = 1, lam: float = RIDGE) -> np.ndarray:
+    """Least-squares backward elimination: keep k channels of X (each `group` adjacent columns) so that the
+    ridge refit of Y on the kept channels loses as little as possible.
+
+    Starting from all channels, repeatedly remove the channel whose removal increases the residual least.
+    For the regularized normal equations with inverse Gram matrix P and solution B = P C, removing column
+    group g raises the residual by tr(B_gᵀ (P_gg)⁻¹ B_g); P and B are then downdated in closed form.
+    """
+    X = X.astype(np.float64)
+    Y = Y.astype(np.float64)
+    Xc = X - X.mean(axis=0)
+    Yc = Y - Y.mean(axis=0)
+    G = Xc.T @ Xc
+    G[np.diag_indices_from(G)] += lam * max(float(np.mean(np.diag(G))), 1e-12)
+    P = np.linalg.inv(G)
+    B = P @ (Xc.T @ Yc)
+    n = X.shape[1] // group
+    alive = np.ones(n, dtype=bool)
+    cols = np.arange(n * group).reshape(n, group)
+    for _ in range(n - k):
+        idx = np.flatnonzero(alive)
+        if group == 1:
+            d = np.diag(P)[idx]
+            cost = (B[idx] ** 2).sum(axis=1) / d
+        else:
+            gc = cols[idx]  # [m, group]
+            Pgg_all = P[gc[:, :, None], gc[:, None, :]]  # [m, group, group]
+            Bg_all = B[gc]  # [m, group, outputs]
+            cost = (Bg_all * np.linalg.solve(Pgg_all, Bg_all)).sum(axis=(1, 2))
+        j = idx[int(np.argmin(cost))]
+        g = cols[j]
+        Pgg = P[np.ix_(g, g)]
+        Pg = P[:, g]
+        inv = np.linalg.inv(Pgg)
+        B -= Pg @ (inv @ B[g])
+        P -= Pg @ inv @ Pg.T
+        alive[j] = False
+        P[g, :] = 0.0
+        P[:, g] = 0.0
+        B[g] = 0.0
+    return np.flatnonzero(alive)
+
+
 def relative_error(Y_hat: np.ndarray, Y: np.ndarray) -> float:
     Y = Y.astype(np.float64)
     return float(np.linalg.norm(Y_hat.astype(np.float64) - Y) / max(np.linalg.norm(Y), 1e-12))
