@@ -264,11 +264,21 @@ The report is both the **main output for the developer** and the **working base 
 
 ## 6. Acceptance Criteria
 
-The two limits below are **provisional**. In milestone M3 (§11) they are calibrated once on the DA3 example, by measuring which global error corresponds to which change in ground-truth AbsRel, and then fixed here.
-
-- A finding is `verified` if its **error increase ≤ 0.5%** on the full search split (§5.7), **and** it saves parameters or MACs. It is `applied` once it is in `edits.json`.
-- The combined result must have a **global error ≤ 2%** on the held-out split. If it fails, the applied finding with the lowest potential is removed, one at a time, until it passes.
+- A finding is `verified` if its **error increase ≤ 1%** on the full search split (§5.7), **and** it saves parameters or MACs. It is `applied` once it is in `edits.json`.
+- The combined result must have a **global error ≤ 3%** on the held-out split. If it fails, the applied finding with the lowest potential is removed, one at a time, until it passes.
 - The developer decides which findings to keep.
+
+**Calibration (DA3 example).** The limits come from a sweep of 79 single edits on DA3 (`examples/depth_anything_v3/calibrate_limits.py`, results in `study/calibration.json`): width 75%/50% for every pair, rank 50% of break-even for the qkv/proj/fc layers of five blocks, and removal of every head residual unit. For each edit, the global error (search split) and the change of NYUv2 test AbsRel were measured.
+
+| Global error of a single edit | Edits | Largest AbsRel change | Mean AbsRel change |
+|---|---|---|---|
+| ≤ 0.5% | 40 | +0.0003 | 0.0000 |
+| ≤ 1.0% | 50 | +0.0005 | +0.00004 |
+| ≤ 1.25% | 54 | +0.0013 | +0.00009 |
+
+- Per-finding limit: the largest global error below which every edit changed AbsRel by ≤ 0.001 (≈1% of the baseline 0.1071) was 1.1% → **1%**.
+- Combined limit: for edits up to 3% global error, the AbsRel change stayed below 0.16 × the global error, so an AbsRel change of 0.005 (a real quality loss for this task) corresponds to ≈3.1% → **3%**.
+- These numbers depend on the task metric; for other models they are a starting point, and the evaluation command shows the real effect.
 
 ## 7. Example: Depth Anything 3 Small
 

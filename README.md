@@ -21,6 +21,29 @@ This repository is a Claude Code plugin and its own marketplace. Requires [uv](h
 /plugin install llm-assisted-pruning --marketplace gavguile/LLMAssistedPruning
 ```
 
+## Usage
+
+In Claude Code, with the plugin enabled:
+
+1. Ask to set up a study for your model (the `setup-study` skill). You need the `.onnx` model and calibration data: one `<input_name>.npy` per model input, axis 0 = samples, already preprocessed. A few hundred samples are enough.
+2. Ask to optimize it (the `optimize` skill). Claude reads the report, screens candidates, applies verified simplifications, and records every finding with its reasoning in `report.md`.
+3. The result: `report.md` (findings, evidence, combined result), `edits.json` (replayable edit log) and `optimized.onnx`.
+
+The skills drive the command-line tool `lap`, which can also be used directly:
+
+```sh
+lap init <study> --model model.onnx --calibration calib/   # create a study
+lap analyze <study>                     # base model, regions, signals → report sections 1-3
+lap fit <study> R042 width=256,512,768  # screen replacements (changes nothing)
+lap fit <study> R042 width=512 --full   # verify on the full search split
+lap apply <study> R042 width=512 --finding F003
+lap evaluate <study>                    # current global error and savings
+lap undo <study> E003                   # remove an edit and all later ones
+lap finalize <study>                    # held-out check, optimized.onnx, report section 5
+```
+
+Replacements: `remove` (residual branch), `width=<k>` (hidden width of a linear pair), `rank=<r>` (low-rank linear op).
+
 ## Development
 
 Python 3.13 is pinned in `.python-version`. Always use uv:
