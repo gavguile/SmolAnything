@@ -57,7 +57,8 @@ This repository is a Claude Code plugin and its own marketplace. Requires [uv](h
 Runs on Linux (x86_64, aarch64), Windows (x64) and macOS (Apple Silicon, macOS 14 or later); CI tests all three. An NVIDIA GPU is used on Linux and Windows when available, everything else runs on the CPU. On Windows, the command is `bin/smol` in Git Bash (the shell Claude Code uses there) and `bin\smol.cmd` in cmd.exe or PowerShell. Intel Macs and Windows on ARM are not supported, because ONNX Runtime publishes no matching packages.
 
 ```
-/plugin install smolanything --marketplace gavguile/SmolAnything
+/plugin marketplace add gavguile/SmolAnything
+/plugin install smolanything@smolanything
 ```
 
 ## Usage
