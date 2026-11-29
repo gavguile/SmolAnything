@@ -1,7 +1,7 @@
 """Evaluate a DA3-Small ONNX model (original or optimized) against NYUv2 ground-truth depth.
 
 Usage:
-    uv run --group examples examples/depth_anything_v3/evaluate.py [--model PATH] [--data DIR] [-n 50]
+    uv run --group examples examples/depth_anything_v3/evaluate.py [--model PATH] [--data DIR] [-n 0]
 
 Defaults: the downloaded original model and data/ next to this script.
 Run it on the original model first to confirm the example setup works.
@@ -41,37 +41,45 @@ def evaluate(pred: np.ndarray, gt: np.ndarray) -> tuple[float, float]:
     return abs_rel, delta1
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--model", type=Path, default=HERE / "models" / "onnx" / "model.onnx")
-    parser.add_argument("--data", type=Path, default=HERE / "data")
-    parser.add_argument("-n", type=int, default=50, help="number of test images (0 = all 654)")
-    args = parser.parse_args()
-
-    x = np.load(args.data / "test" / "pixel_values.npy", mmap_mode="r")
-    gt = np.load(args.data / "test" / "depth.npy", mmap_mode="r")
-    n = len(x) if args.n == 0 else min(args.n, len(x))
-
+def make_session(model) -> ort.InferenceSession:
+    """model: path or serialized bytes. CUDA with TF32 disabled (exact), CPU fallback."""
     ort.preload_dlls()  # CUDA/cuDNN libraries bundled with onnxruntime-gpu
+    ort.set_default_logger_severity(3)
     options = ort.SessionOptions()
     options.log_severity_level = 3  # errors only
-    session = ort.InferenceSession(
-        str(args.model), options, providers=["CUDAExecutionProvider", "CPUExecutionProvider"]
-    )
-    print(f"execution provider: {session.get_providers()[0]}")
+    providers = [("CUDAExecutionProvider", {"use_tf32": "0"}), "CPUExecutionProvider"]
+    return ort.InferenceSession(model if isinstance(model, bytes) else str(model), options, providers=providers)
+
+
+def evaluate_session(session: ort.InferenceSession, data: Path = HERE / "data", n: int = 0) -> tuple[float, float]:
+    """Mean AbsRel and delta1 over the first n test images (0 = all)."""
+    x = np.load(data / "test" / "pixel_values.npy", mmap_mode="r")
+    gt = np.load(data / "test" / "depth.npy", mmap_mode="r")
+    n = len(x) if n == 0 else min(n, len(x))
     scores = []
-    start = time.time()
     for i in range(n):
         depth = session.run(["predicted_depth"], {"pixel_values": np.ascontiguousarray(x[i : i + 1])})[0]
         scores.append(evaluate(depth[0, 0], np.asarray(gt[i])))
     abs_rel, delta1 = np.mean(scores, axis=0)
+    return float(abs_rel), float(delta1)
 
-    print(f"{n} images in {time.time() - start:.1f}s")
-    print(f"AbsRel  {abs_rel:.4f}")
-    print(f"delta1  {delta1:.4f}")
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--model", type=Path, default=HERE / "models" / "onnx" / "model.onnx")
+    parser.add_argument("--data", type=Path, default=HERE / "data")
+    parser.add_argument("-n", type=int, default=0, help="number of test images (0 = all 654)")
+    args = parser.parse_args()
+
+    session = make_session(args.model)
+    start = time.time()
+    abs_rel, delta1 = evaluate_session(session, args.data, args.n)
+    n = 654 if args.n == 0 else args.n
+    print(f"NYUv2 test, {n} images, {session.get_providers()[0]}, {time.time() - start:.1f}s")
+    print(f"AbsRel  {abs_rel:.5f}")
+    print(f"delta1  {delta1:.5f}")
     if abs_rel > 0.15 or delta1 < 0.8:
         raise SystemExit("Results look wrong: check preprocessing and that predicted_depth is depth (not disparity).")
-    print("OK")
 
 
 if __name__ == "__main__":

@@ -6,22 +6,22 @@
 - **Model:** `examples/depth_anything_v3/models/onnx/model.onnx` (sha256 `239d05034e06`)
 - **Calibration:** `examples/depth_anything_v3/data/calibration`, 795 samples → search 636 / held-out 159 / quick 64 (sha256 `58a3cef21ef1`)
 - **Evaluated outputs:** `predicted_depth`
-- **Base model:** onnxsim (constant folding), 24 scale/BatchNorm ops folded, 2607 → 929 nodes, max output difference 3.174e-06
-- **Execution:** GPU (CUDA) · **Tool:** lap 0.1.0 (commit 71be393)
+- **Base model:** onnxsim (constant folding), 24 scale/BatchNorm ops folded, 2607 → 1025 nodes, max output difference 3.174e-06
+- **Execution:** GPU (CUDA) · **Tool:** lap 0.1.0 (commit b260b79)
 - **Limits:** error increase per finding ≤ 0.5% (search split); combined ≤ 2% (held-out split). Global error = mean relative L2 error of the evaluated outputs against the original model, max over outputs.
-- **Applied edits:** 0
+- **Applied edits:** 1
 
 |  | Base | Current | Saved |
 |---|---|---|---|
-| Parameters | 29.5M | 29.5M | 0 (0%) |
-| MACs | 37.6G | 37.6G | 0 (0%) |
-| Global error, search split | 0 | 0% |  |
+| Parameters | 25.8M | 24.8M | 1.03M (4%) |
+| MACs | 37.4G | 37.1G | 260M (0.696%) |
+| Global error, search split | 0 | 0.12% |  |
 <!-- lap:end 1 -->
 
 ## 2. Network map
 
 <!-- lap:begin 2 -->
-138 regions: 84 linear, 23 pairs, 31 branches. Linear regions hold 86.7% of all parameters.
+138 regions: 84 linear, 23 pairs, 31 branches. Linear regions hold 88.5% of all parameters.
 
 Replacements: `remove` (branch), `width=<k>` or `width=@<file>` (pair), `rank=<r>` (linear).
 
@@ -112,39 +112,39 @@ Replacements: `remove` (branch), `width=<k>` or `width=@<file>` (pair), `rank=<r
 | R083 | branch | `/backbone/blocks.9/mlp/fc1/MatMul` | 10 nodes, 2 linear | 1.18M | available |
 | R084 | linear | `/backbone/blocks.10/attn/qkv/MatMul` | MatMul+Add | 444k | available |
 | R085 | linear | `/head/projects.2/Conv` | Conv | 148k | available |
-| R086 | linear | `/head/layer3_rn/Conv` | Conv | 111k | available |
-| R087 | linear | `/head/refinenet3/resConfUnit1/conv1/Conv` | Conv | 36.9k | available |
-| R088 | linear | `/head/refinenet3/resConfUnit1/conv2/Conv` | Conv | 36.9k | available |
-| R089 | pair | `/head/refinenet3/resConfUnit1/conv1/Conv` | Conv → elementwise → Conv | 73.9k | available |
-| R090 | branch | `/head/refinenet3/resConfUnit1/conv1/Conv` | 4 nodes, 2 linear | 73.9k | available |
-| R091 | linear | `/backbone/blocks.10/attn/proj/MatMul` | MatMul+Add | 148k | available |
-| R092 | branch | `/backbone/blocks.10/attn/qkv/MatMul` | 54 nodes, 2 linear | 591k | available |
-| R093 | linear | `/backbone/blocks.10/mlp/fc1/MatMul` | MatMul+Add | 591k | available |
-| R094 | linear | `/backbone/blocks.10/mlp/fc2/MatMul` | MatMul+Add | 590k | available |
-| R095 | pair | `/backbone/blocks.10/mlp/fc1/MatMul` | MatMul → elementwise → MatMul | 1.18M | available |
-| R096 | branch | `/backbone/blocks.10/mlp/fc1/MatMul` | 10 nodes, 2 linear | 1.18M | available |
-| R097 | linear | `/backbone/blocks.11/attn/qkv/MatMul` | MatMul+Add | 444k | available |
-| R098 | linear | `/backbone/blocks.11/attn/proj/MatMul` | MatMul+Add | 148k | available |
-| R099 | branch | `/backbone/blocks.11/attn/qkv/MatMul` | 54 nodes, 2 linear | 591k | available |
-| R100 | linear | `/backbone/blocks.11/mlp/fc1/MatMul` | MatMul+Add | 591k | available |
-| R101 | linear | `/backbone/blocks.11/mlp/fc2/MatMul` | MatMul+Add | 590k | available |
-| R102 | pair | `/backbone/blocks.11/mlp/fc1/MatMul` | MatMul → elementwise → MatMul | 1.18M | available |
-| R103 | branch | `/backbone/blocks.11/mlp/fc1/MatMul` | 10 nodes, 2 linear | 1.18M | available |
-| R104 | linear | `/cam_dec/backbone/backbone.0/Gemm` | Gemm | 591k | available |
-| R105 | linear | `/head/projects.3/Conv` | Conv | 295k | available |
-| R106 | linear | `/cam_dec/backbone/backbone.2/Gemm` | Gemm | 591k | available |
-| R107 | pair | `/cam_dec/backbone/backbone.0/Gemm` | Gemm → elementwise → Gemm | 1.18M | available |
-| R108 | linear | `/cam_dec/fc_t/Gemm` | Gemm | 2.31k | available |
-| R109 | linear | `/cam_dec/fc_qvec/Gemm` | Gemm | 3.08k | available |
-| R110 | linear | `/cam_dec/fc_fov/fc_fov.0/Gemm` | Gemm | 1.54k | available |
-| R111 | linear | `/head/resize_layers.3/Conv` | Conv | 1.33M | available |
-| R112 | linear | `/head/layer4_rn/Conv` | Conv | 221k | available |
-| R113 | pair | `/head/resize_layers.3/Conv` | Conv → Conv | 1.55M | available |
-| R114 | linear | `/head/refinenet4/resConfUnit2/conv1/Conv` | Conv | 36.9k | available |
-| R115 | linear | `/head/refinenet4/resConfUnit2/conv2/Conv` | Conv | 36.9k | available |
-| R116 | pair | `/head/refinenet4/resConfUnit2/conv1/Conv` | Conv → elementwise → Conv | 73.9k | available |
-| R117 | branch | `/head/refinenet4/resConfUnit2/conv1/Conv` | 4 nodes, 2 linear | 73.9k | available |
-| R118 | linear | `/head/refinenet4/out_conv/Conv` | Conv | 4.16k | available |
+| R086 | linear | `/backbone/blocks.10/attn/proj/MatMul` | MatMul+Add | 148k | available |
+| R087 | branch | `/backbone/blocks.10/attn/qkv/MatMul` | 54 nodes, 2 linear | 591k | available |
+| R088 | linear | `/backbone/blocks.10/mlp/fc1/MatMul` | MatMul+Add | 591k | available |
+| R089 | linear | `/backbone/blocks.10/mlp/fc2/MatMul` | MatMul+Add | 590k | available |
+| R090 | pair | `/backbone/blocks.10/mlp/fc1/MatMul` | MatMul → elementwise → MatMul | 1.18M | available |
+| R091 | branch | `/backbone/blocks.10/mlp/fc1/MatMul` | 10 nodes, 2 linear | 1.18M | available |
+| R092 | linear | `/backbone/blocks.11/attn/qkv/MatMul` | MatMul+Add | 444k | available |
+| R093 | linear | `/backbone/blocks.11/attn/proj/MatMul` | MatMul+Add | 148k | available |
+| R094 | branch | `/backbone/blocks.11/attn/qkv/MatMul` | 54 nodes, 2 linear | 591k | available |
+| R095 | linear | `/backbone/blocks.11/mlp/fc1/MatMul` | MatMul+Add | 591k | available |
+| R096 | linear | `/backbone/blocks.11/mlp/fc2/MatMul` | MatMul+Add | 590k | available |
+| R097 | pair | `/backbone/blocks.11/mlp/fc1/MatMul` | MatMul → elementwise → MatMul | 1.18M | available |
+| R098 | branch | `/backbone/blocks.11/mlp/fc1/MatMul` | 10 nodes, 2 linear | 1.18M | available |
+| R099 | linear | `/cam_dec/backbone/backbone.0/Gemm` | Gemm | 591k | available |
+| R100 | linear | `/head/projects.3/Conv` | Conv | 295k | available |
+| R101 | linear | `/cam_dec/backbone/backbone.2/Gemm` | Gemm | 591k | available |
+| R102 | pair | `/cam_dec/backbone/backbone.0/Gemm` | Gemm → elementwise → Gemm | 1.18M | available |
+| R103 | linear | `/cam_dec/fc_t/Gemm` | Gemm | 2.31k | available |
+| R104 | linear | `/cam_dec/fc_qvec/Gemm` | Gemm | 3.08k | available |
+| R105 | linear | `/cam_dec/fc_fov/fc_fov.0/Gemm` | Gemm | 1.54k | available |
+| R106 | linear | `/head/resize_layers.3/Conv` | Conv | 1.33M | unavailable (E001) |
+| R107 | linear | `/head/layer4_rn/Conv` | Conv | 221k | unavailable (E001) |
+| R108 | pair | `/head/resize_layers.3/Conv` | Conv → Conv | 1.55M | edited (E001) |
+| R109 | linear | `/head/refinenet4/resConfUnit2/conv1/Conv` | Conv | 36.9k | available |
+| R110 | linear | `/head/refinenet4/resConfUnit2/conv2/Conv` | Conv | 36.9k | available |
+| R111 | pair | `/head/refinenet4/resConfUnit2/conv1/Conv` | Conv → elementwise → Conv | 73.9k | available |
+| R112 | branch | `/head/refinenet4/resConfUnit2/conv1/Conv` | 4 nodes, 2 linear | 73.9k | available |
+| R113 | linear | `/head/refinenet4/out_conv/Conv` | Conv | 4.16k | available |
+| R114 | linear | `/head/layer3_rn/Conv` | Conv | 111k | available |
+| R115 | linear | `/head/refinenet3/resConfUnit1/conv1/Conv` | Conv | 36.9k | available |
+| R116 | linear | `/head/refinenet3/resConfUnit1/conv2/Conv` | Conv | 36.9k | available |
+| R117 | pair | `/head/refinenet3/resConfUnit1/conv1/Conv` | Conv → elementwise → Conv | 73.9k | available |
+| R118 | branch | `/head/refinenet3/resConfUnit1/conv1/Conv` | 4 nodes, 2 linear | 73.9k | available |
 | R119 | linear | `/head/refinenet3/resConfUnit2/conv1/Conv` | Conv | 36.9k | available |
 | R120 | linear | `/head/refinenet3/resConfUnit2/conv2/Conv` | Conv | 36.9k | available |
 | R121 | pair | `/head/refinenet3/resConfUnit2/conv1/Conv` | Conv → elementwise → Conv | 73.9k | available |
@@ -227,29 +227,29 @@ Computed on the base model, quick subset. See the legend under each table.
 | R081 | `/backbone/blocks.9/mlp/fc2/MatMul` | 590k | 301/384 | 162/384 | 0.494 |
 | R084 | `/backbone/blocks.10/attn/qkv/MatMul` | 444k | 331/384 | 97/1152 | 0.755 |
 | R085 | `/head/projects.2/Conv` | 148k | 181/192 | 53/192 | 0.414 |
-| R086 | `/head/layer3_rn/Conv` | 111k | 62/64 | 11/64 | 0.276 |
-| R087 | `/head/refinenet3/resConfUnit1/conv1/Conv` | 36.9k | 62/64 | 32/64 | 0.422 |
-| R088 | `/head/refinenet3/resConfUnit1/conv2/Conv` | 36.9k | 62/64 | 44/64 | 0.719 |
-| R091 | `/backbone/blocks.10/attn/proj/MatMul` | 148k | 208/384 | 32/384 | 0.146 |
-| R093 | `/backbone/blocks.10/mlp/fc1/MatMul` | 591k | 337/384 | 138/1536 | 0.747 |
-| R094 | `/backbone/blocks.10/mlp/fc2/MatMul` | 590k | 287/384 | 119/384 | 0.251 |
-| R097 | `/backbone/blocks.11/attn/qkv/MatMul` | 444k | 326/384 | 139/1152 | 0.695 |
-| R098 | `/backbone/blocks.11/attn/proj/MatMul` | 148k | 240/384 | 62/384 | 0.245 |
-| R100 | `/backbone/blocks.11/mlp/fc1/MatMul` | 591k | 338/384 | 127/1536 | 0.589 |
-| R101 | `/backbone/blocks.11/mlp/fc2/MatMul` | 590k | 272/384 | 42/384 | 0.133 |
-| R104 | `/cam_dec/backbone/backbone.0/Gemm` | 591k | 565/768 | 46/768 | 0.069 |
-| R105 | `/head/projects.3/Conv` | 295k | 344/384 | 62/384 | 0.361 |
-| R106 | `/cam_dec/backbone/backbone.2/Gemm` | 591k | 578/768 | 4/768 | 0.0104 |
-| R108 | `/cam_dec/fc_t/Gemm` | 2.31k | 3/3 | 3/3 | 0.00521 |
-| R109 | `/cam_dec/fc_qvec/Gemm` | 3.08k | 4/4 | 1/4 | 0.00521 |
-| R110 | `/cam_dec/fc_fov/fc_fov.0/Gemm` | 1.54k | 2/2 | 1/2 | 0.00521 |
-| R111 | `/head/resize_layers.3/Conv` | 1.33M | 355/384 | 12/384 | 0.159 |
-| R112 | `/head/layer4_rn/Conv` | 221k | 62/64 | 5/64 | 0.0312 |
-| R114 | `/head/refinenet4/resConfUnit2/conv1/Conv` | 36.9k | 63/64 | 10/64 | 0.203 |
-| R115 | `/head/refinenet4/resConfUnit2/conv2/Conv` | 36.9k | 62/64 | 7/64 | 0.234 |
-| R118 | `/head/refinenet4/out_conv/Conv` | 4.16k | 47/64 | 21/64 | 0.156 |
+| R086 | `/backbone/blocks.10/attn/proj/MatMul` | 148k | 208/384 | 32/384 | 0.146 |
+| R088 | `/backbone/blocks.10/mlp/fc1/MatMul` | 591k | 337/384 | 138/1536 | 0.747 |
+| R089 | `/backbone/blocks.10/mlp/fc2/MatMul` | 590k | 287/384 | 119/384 | 0.251 |
+| R092 | `/backbone/blocks.11/attn/qkv/MatMul` | 444k | 326/384 | 139/1152 | 0.695 |
+| R093 | `/backbone/blocks.11/attn/proj/MatMul` | 148k | 240/384 | 62/384 | 0.245 |
+| R095 | `/backbone/blocks.11/mlp/fc1/MatMul` | 591k | 338/384 | 127/1536 | 0.589 |
+| R096 | `/backbone/blocks.11/mlp/fc2/MatMul` | 590k | 272/384 | 42/384 | 0.133 |
+| R099 | `/cam_dec/backbone/backbone.0/Gemm` | 591k | 565/768 | 46/768 | 0.069 |
+| R100 | `/head/projects.3/Conv` | 295k | 344/384 | 62/384 | 0.361 |
+| R101 | `/cam_dec/backbone/backbone.2/Gemm` | 591k | 578/768 | 4/768 | 0.0104 |
+| R103 | `/cam_dec/fc_t/Gemm` | 2.31k | 3/3 | 3/3 | 0.00521 |
+| R104 | `/cam_dec/fc_qvec/Gemm` | 3.08k | 4/4 | 1/4 | 0.00521 |
+| R105 | `/cam_dec/fc_fov/fc_fov.0/Gemm` | 1.54k | 2/2 | 1/2 | 0.00521 |
+| R106 | `/head/resize_layers.3/Conv` | 1.33M | 355/384 | 12/384 | 0.159 |
+| R107 | `/head/layer4_rn/Conv` | 221k | 62/64 | 5/64 | 0.0312 |
+| R109 | `/head/refinenet4/resConfUnit2/conv1/Conv` | 36.9k | 63/64 | 10/64 | 0.203 |
+| R110 | `/head/refinenet4/resConfUnit2/conv2/Conv` | 36.9k | 62/64 | 7/64 | 0.234 |
+| R113 | `/head/refinenet4/out_conv/Conv` | 4.16k | 47/64 | 21/64 | 0.156 |
+| R114 | `/head/layer3_rn/Conv` | 111k | 62/64 | 15/64 | 0.276 |
+| R115 | `/head/refinenet3/resConfUnit1/conv1/Conv` | 36.9k | 62/64 | 32/64 | 0.422 |
+| R116 | `/head/refinenet3/resConfUnit1/conv2/Conv` | 36.9k | 62/64 | 27/64 | 0.719 |
 | R119 | `/head/refinenet3/resConfUnit2/conv1/Conv` | 36.9k | 62/64 | 35/64 | 0.641 |
-| R120 | `/head/refinenet3/resConfUnit2/conv2/Conv` | 36.9k | 62/64 | 45/64 | 0.656 |
+| R120 | `/head/refinenet3/resConfUnit2/conv2/Conv` | 36.9k | 62/64 | 25/64 | 0.656 |
 | R123 | `/head/refinenet3/out_conv/Conv` | 4.16k | 47/64 | 18/64 | 0.422 |
 | R124 | `/head/refinenet2/resConfUnit2/conv1/Conv` | 36.9k | 62/64 | 39/64 | 0.719 |
 | R125 | `/head/refinenet2/resConfUnit2/conv2/Conv` | 36.9k | 62/64 | 45/64 | 0.734 |
@@ -279,12 +279,12 @@ Computed on the base model, quick subset. See the legend under each table.
 | R069 | `/head/refinenet2/resConfUnit1/conv1/Conv` | 73.9k | 64 | 22 / 51 / 61 | 0 | 0.244 |
 | R075 | `/backbone/blocks.8/mlp/fc1/MatMul` | 1.18M | 1536 | 320 / 1006 / 1374 | 2 | 0.447 |
 | R082 | `/backbone/blocks.9/mlp/fc1/MatMul` | 1.18M | 1536 | 376 / 1128 / 1451 | 0 | 0.372 |
-| R089 | `/head/refinenet3/resConfUnit1/conv1/Conv` | 73.9k | 64 | 19 / 45 / 59 | 0 | 0.341 |
-| R095 | `/backbone/blocks.10/mlp/fc1/MatMul` | 1.18M | 1536 | 278 / 827 / 1252 | 5 | 0.535 |
-| R102 | `/backbone/blocks.11/mlp/fc1/MatMul` | 1.18M | 1536 | 261 / 816 / 1234 | 8 | 0.554 |
-| R107 | `/cam_dec/backbone/backbone.0/Gemm` | 1.18M | 768 | 3 / 10 / 16 | 742 | 0.99 |
-| R113 | `/head/resize_layers.3/Conv` | 1.55M | 384 | 42 / 203 / 349 | 0 | 0.624 |
-| R116 | `/head/refinenet4/resConfUnit2/conv1/Conv` | 73.9k | 64 | 5 / 25 / 43 | 8 | 0.732 |
+| R090 | `/backbone/blocks.10/mlp/fc1/MatMul` | 1.18M | 1536 | 278 / 827 / 1252 | 5 | 0.535 |
+| R097 | `/backbone/blocks.11/mlp/fc1/MatMul` | 1.18M | 1536 | 261 / 816 / 1234 | 8 | 0.554 |
+| R102 | `/cam_dec/backbone/backbone.0/Gemm` | 1.18M | 768 | 3 / 10 / 16 | 742 | 0.99 |
+| R108 | `/head/resize_layers.3/Conv` | 1.55M | 384 | 42 / 203 / 349 | 0 | 0.624 |
+| R111 | `/head/refinenet4/resConfUnit2/conv1/Conv` | 73.9k | 64 | 5 / 25 / 43 | 8 | 0.732 |
+| R117 | `/head/refinenet3/resConfUnit1/conv1/Conv` | 73.9k | 64 | 19 / 45 / 59 | 0 | 0.341 |
 | R121 | `/head/refinenet3/resConfUnit2/conv1/Conv` | 73.9k | 64 | 16 / 41 / 55 | 2 | 0.412 |
 | R126 | `/head/refinenet2/resConfUnit2/conv1/Conv` | 73.9k | 64 | 19 / 44 / 56 | 4 | 0.347 |
 | R131 | `/head/refinenet1/resConfUnit2/conv1/Conv` | 73.9k | 64 | 21 / 50 / 61 | 0 | 0.265 |
@@ -319,13 +319,13 @@ Computed on the base model, quick subset. See the legend under each table.
 | R076 | `/backbone/blocks.8/mlp/fc1/MatMul` | 1.18M | 0.617 | 7.63% |
 | R079 | `/backbone/blocks.9/attn/qkv/MatMul` | 591k | 0.503 | 15.5% |
 | R083 | `/backbone/blocks.9/mlp/fc1/MatMul` | 1.18M | 0.612 | 11.6% |
-| R090 | `/head/refinenet3/resConfUnit1/conv1/Conv` | 73.9k | 0.318 | 3.7% |
-| R092 | `/backbone/blocks.10/attn/qkv/MatMul` | 591k | 1.48 | 14.8% |
-| R096 | `/backbone/blocks.10/mlp/fc1/MatMul` | 1.18M | 0.243 | 4.85% |
-| R099 | `/backbone/blocks.11/attn/qkv/MatMul` | 591k | 0.563 | 12.4% |
-| R103 | `/backbone/blocks.11/mlp/fc1/MatMul` | 1.18M | 0.5 | 4.19% |
-| R117 | `/head/refinenet4/resConfUnit2/conv1/Conv` | 73.9k | 0.654 | 1.41% |
-| R122 | `/head/refinenet3/resConfUnit2/conv1/Conv` | 73.9k | 0.214 | 2.34% |
+| R087 | `/backbone/blocks.10/attn/qkv/MatMul` | 591k | 1.48 | 14.8% |
+| R091 | `/backbone/blocks.10/mlp/fc1/MatMul` | 1.18M | 0.243 | 4.85% |
+| R094 | `/backbone/blocks.11/attn/qkv/MatMul` | 591k | 0.563 | 12.4% |
+| R098 | `/backbone/blocks.11/mlp/fc1/MatMul` | 1.18M | 0.5 | 4.19% |
+| R112 | `/head/refinenet4/resConfUnit2/conv1/Conv` | 73.9k | 0.654 | 1.41% |
+| R118 | `/head/refinenet3/resConfUnit1/conv1/Conv` | 73.9k | 0.364 | 3.7% |
+| R122 | `/head/refinenet3/resConfUnit2/conv1/Conv` | 73.9k | 0.244 | 2.34% |
 | R127 | `/head/refinenet2/resConfUnit2/conv1/Conv` | 73.9k | 0.303 | 3.58% |
 | R132 | `/head/refinenet1/resConfUnit2/conv1/Conv` | 73.9k | 0.509 | 14.3% |
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 
-RIDGE = 1e-3
+RIDGE = 1e-5  # chosen on DA3: smaller λ lowers error without overfitting (held-out ≈ search)
 ENERGY = 0.99
 
 

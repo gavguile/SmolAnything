@@ -1,0 +1,47 @@
+import json
+
+import models
+
+from llm_assisted_pruning import report
+from llm_assisted_pruning.__main__ import main
+
+
+def test_report_update_preserves_llm_sections(tmp_path):
+    p = tmp_path / "report.md"
+    report.update(p, {1: "first"}, "T")
+    text = p.read_text().replace("<!-- Written by the LLM. One line per experiment", "MY NOTES\n<!-- x")
+    text = text.replace("## 4. Findings\n", "## 4. Findings\n\n### F001: kept exactly as written  \n")
+    p.write_text(text)
+    before = p.read_text()
+    report.update(p, {1: "second", 3: "analysis"}, "T")
+    after = p.read_text()
+    assert "second" in after and "first" not in after and "analysis" in after
+    for marker in ("MY NOTES", "### F001: kept exactly as written  \n"):
+        assert marker in before and marker in after
+
+
+def test_end_to_end(tmp_path, capsys):
+    path, calib = models.save(models.residual_mlp(blocks=2, hidden=48), tmp_path / "m", 40)
+    s = tmp_path / "study"
+    assert main(["init", str(s), "--model", str(path), "--calibration", str(calib)]) == 0
+    assert main(["analyze", str(s)]) == 0
+    rep = (s / "report.md").read_text()
+    assert "## 3. Per-region analysis" in rep and "Ablation error" in rep
+    regions = json.loads((s / ".lap" / "regions.json").read_text())
+    pair = next(r["id"] for r in regions if r["level"] == "pair")
+    branch = next(r["id"] for r in regions if r["level"] == "branch" and pair in r["children"])
+
+    assert main(["fit", str(s), pair, "width=47"]) == 0
+    assert main(["fit", str(s), pair, "width=47", "--full"]) == 0
+    code = main(["apply", str(s), pair, "width=47", "--finding", "F001"])
+    edits = json.loads((s / "edits.json").read_text())["edits"]
+    if code == 0:
+        assert edits[0]["id"] == "E001" and len(edits[0]["channels"]) == 47
+        # The branch containing the edited pair is no longer available.
+        assert main(["fit", str(s), branch, "remove"]) == 1
+        assert main(["evaluate", str(s), "--quick"]) == 0
+        assert main(["undo", str(s), "E001"]) == 0
+        assert json.loads((s / "edits.json").read_text())["edits"] == []
+    assert main(["finalize", str(s)]) == 0
+    assert (s / "optimized.onnx").exists()
+    assert "## 5. Combined result" in (s / "report.md").read_text()

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -65,7 +66,10 @@ class EditLog:
     def save(self, path: Path) -> None:
         d = {"version": 1, "base_model_sha256": self.base_model_sha256, "calibration_sha256": self.calibration_sha256,
              "edits": [{k: v for k, v in e.__dict__.items() if v is not None} for e in self.edits]}
-        path.write_text(json.dumps(d, indent=2) + "\n")
+        text = json.dumps(d, indent=2)
+        # Keep channel lists on one line so the file stays readable.
+        text = re.sub(r"\[\s*(\d+(?:,\s*\d+)*)\s*\]", lambda m: "[" + ", ".join(m.group(1).split()).replace(",,", ",") + "]", text)
+        path.write_text(text + "\n")
 
     def next_id(self) -> str:
         n = max([int(e.id[1:]) for e in self.edits] + [0]) + 1

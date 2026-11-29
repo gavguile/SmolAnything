@@ -1,0 +1,138 @@
+{
+ "_base": {
+  "absrel": 0.10712328869621597,
+  "delta1": 0.8820681735673985
+ },
+ "R002 rank=216": {
+  "region": "R002",
+  "node": "/backbone/blocks.0/attn/qkv/MatMul",
+  "spec": "rank=216",
+  "global_error": 0.0005675386774508123,
+  "absrel": 0.10711180549456713,
+  "delta_absrel": -1.1483201648843089e-05,
+  "delta1": 0.8820634689892668,
+  "params_saved": 110376,
+  "local_error": 0.004729197644619364
+ },
+ "R002 rank=144": {
+  "region": "R002",
+  "node": "/backbone/blocks.0/attn/qkv/MatMul",
+  "spec": "rank=144",
+  "global_error": 0.0010087252025648282,
+  "absrel": 0.10712486662722509,
+  "delta_absrel": 1.5779310091196264e-06,
+  "delta1": 0.8820424073492935,
+  "params_saved": 221040,
+  "local_error": 0.01180233023116639
+ },
+ "R003 rank=144": {
+  "region": "R003",
+  "node": "/backbone/blocks.0/attn/proj/MatMul",
+  "spec": "rank=144",
+  "global_error": 0.0018914359366050825,
+  "absrel": 0.10699523769786143,
+  "delta_absrel": -0.00012805099835454248,
+  "delta1": 0.8822254436404346,
+  "params_saved": 36720,
+  "local_error": 0.016728026001136324
+ },
+ "R003 rank=96": {
+  "region": "R003",
+  "node": "/backbone/blocks.0/attn/proj/MatMul",
+  "spec": "rank=96",
+  "global_error": 0.0034363448229098514,
+  "absrel": 0.10700955345019106,
+  "delta_absrel": -0.00011373524602491247,
+  "delta1": 0.8820998813984823,
+  "params_saved": 73632,
+  "local_error": 0.03638041221451669
+ },
+ "R005 rank=230": {
+  "region": "R005",
+  "node": "/backbone/blocks.0/mlp/fc1/MatMul",
+  "spec": "rank=230",
+  "global_error": 0.0015232367400639718,
+  "absrel": 0.10714896010457102,
+  "delta_absrel": 2.5671408355049108e-05,
+  "delta1": 0.8820197369230675,
+  "params_saved": 147994,
+  "local_error": 0.008225698217736084
+ },
+ "R005 rank=153": {
+  "region": "R005",
+  "node": "/backbone/blocks.0/mlp/fc1/MatMul",
+  "spec": "rank=153",
+  "global_error": 0.0050814221151539475,
+  "absrel": 0.10716262983517089,
+  "delta_absrel": 3.934113895491531e-05,
+  "delta1": 0.8822454541212609,
+  "params_saved": 295911,
+  "local_error": 0.026802799433923146
+ },
+ "R006 rank=230": {
+  "region": "R006",
+  "node": "/backbone/blocks.0/mlp/fc2/MatMul",
+  "spec": "rank=230",
+  "global_error": 0.0042702307628725905,
+  "absrel": 0.10742303518584106,
+  "delta_absrel": 0.000299746489625094,
+  "delta1": 0.8812938089802843,
+  "params_saved": 147994,
+  "local_error": 0.026931884413899442
+ },
+ "R006 rank=153": {
+  "region": "R006",
+  "node": "/backbone/blocks.0/mlp/fc2/MatMul",
+  "spec": "rank=153",
+  "global_error": 0.01059774944904304,
+  "absrel": 0.10797933854208262,
+  "delta_absrel": 0.0008560498458666521,
+  "delta1": 0.8802380093507017,
+  "params_saved": 295911,
+  "local_error": 0.05416434263632444
+ },
+ "R007 width=1152": {
+  "region": "R007",
+  "node": "/backbone/blocks.0/mlp/fc1/MatMul",
+  "spec": "width=1152",
+  "global_error": 0.003990220361062076,
+  "absrel": 0.1070919258132668,
+  "delta_absrel": -3.136288294916523e-05,
+  "delta1": 0.8818946105275891,
+  "params_saved": 295296,
+  "local_error": 0.015822146632935817
+ },
+ "R007 width=768": {
+  "region": "R007",
+  "node": "/backbone/blocks.0/mlp/fc1/MatMul",
+  "spec": "width=768",
+  "global_error": 0.012365659878784767,
+  "absrel": 0.10842790313646061,
+  "delta_absrel": 0.001304614440244642,
+  "delta1": 0.8790542375045384,
+  "params_saved": 590592,
+  "local_error": 0.05789348609160864
+ },
+ "R007 width=384": {
+  "region": "R007",
+  "node": "/backbone/blocks.0/mlp/fc1/MatMul",
+  "spec": "width=384",
+  "global_error": 0.02790656785554535,
+  "absrel": 0.1107812957604635,
+  "delta_absrel": 0.0036580070642475288,
+  "delta1": 0.8742725530040598,
+  "params_saved": 885888,
+  "local_error": 0.12997875481160173
+ },
+ "R009 rank=216": {
+  "region": "R009",
+  "node": "/backbone/blocks.1/attn/qkv/MatMul",
+  "spec": "rank=216",
+  "global_error": 0.004682070432729671,
+  "absrel": 0.10686485973166854,
+  "delta_absrel": -0.000258428964547433,
+  "delta1": 0.8825108653962501,
+  "params_saved": 110376,
+  "local_error": 0.0297875569181452
+ }
+}
