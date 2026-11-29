@@ -1,4 +1,4 @@
-# SmolAnything
+<p align="center"><img src="assets/banner.svg" alt="SmolAnything: make any ONNX model smol. An LLM decides what to cut." width="100%"></p>
 
 **Make any ONNX model smol, with an LLM deciding what to cut.**
 
