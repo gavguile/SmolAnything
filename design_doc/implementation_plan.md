@@ -1,5 +1,7 @@
 # LLM-Assisted Pruning: Implementation Plan
 
+> **Status:** implemented (v0.1.0). This is the plan as written before implementation; where the implementation deviated (e.g. calibrated limits of 1% / 3%, least-squares channel selection, streaming activation statistics, upstream-first refit in `lap finalize`), [design.md](design.md) is authoritative.
+
 This plan implements v1 as described in [design.md](design.md). It follows the milestones in design §11 and makes every decision needed to write the code. Like the design, it gives exactly one decision per point.
 
 ## 0. Design clarifications

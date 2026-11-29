@@ -20,6 +20,7 @@ dev = [
 examples = [
     "h5py>=3.16.0",
     "huggingface-hub>=2.5.0",
+    "matplotlib>=3.11.2",
     "pillow>=13.0.0",
     "scipy>=1.18.1",
 ]

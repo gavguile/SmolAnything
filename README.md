@@ -1,21 +1,56 @@
 # LLMAssistedPruning
 
-Pruning neural networks with LLM assistance.
+Find the parts of a trained ONNX model that can be approximated, simplified or removed, and optimize them, with an LLM making the decisions.
 
-The project combines:
+Delivered as a **Claude Code plugin**: analysis tools find the signals (low-rank activations, redundant channels, branches that barely matter), the LLM interprets them in the context of the whole network and decides what to try, and every change is fitted on calibration data and verified against the original model. The tool works on any ONNX model; nothing in it is specific to one architecture.
 
-- **Analysis tools**: inspect weights, activations, and sensitivity to find pruning candidates.
-- **Skills**: reusable LLM workflows (e.g. Claude Code skills) that drive the analysis and decide what to prune.
-- **Direct weight editing**: let the LLM apply pruning and weight changes, then check the effect.
+## Result: Depth Anything 3 Small, 28% smaller at unchanged accuracy
 
-## Layout
+The first example optimizes [Depth Anything 3 Small](https://huggingface.co/onnx-community/depth-anything-v3-small) (monocular depth, DINOv2 ViT backbone + DPT head) with 795 unlabeled NYUv2 images as calibration data, and checks the result on the 654 labeled NYUv2 test images.
 
-- `design_doc/`: [design document](design_doc/design.md) and [implementation plan](design_doc/implementation_plan.md).
-- `examples/`: model-specific examples (download scripts, data, studies).
+| | Original | Optimized |
+|---|---|---|
+| Parameters | 25.8M | **18.5M (−28.1%)** |
+| MACs (378×504 input) | 37.6G | **32.8G (−12.8%)** |
+| NYUv2 AbsRel ↓ | 0.10712 | 0.10714 |
+| NYUv2 δ1 ↑ | 0.88207 | 0.88216 |
+| Latency, RTX 3070 Ti | 17.8 ms | 14.0 ms |
+| Latency, CPU | 334 ms | 173 ms |
+| ONNX file | 104.7 MB | 86.5 MB |
+
+![Depth maps of the original and the optimized model on NYUv2 test images](examples/depth_anything_v3/figures/comparison.jpg)
+
+*Columns: input image, depth from the original model, depth from the optimized model, relative difference (mostly below 1%, slightly higher at depth edges).*
+
+What the LLM found (details and reasoning for all 32 findings in the [study report](examples/depth_anything_v3/study/report.md)):
+
+- **The DPT depth head is heavily over-provisioned.** Its deepest projection/resize pair needs about 32 of 384 channels: 5.5% of all parameters for 0.12% output error. The DPT projections are low-rank.
+- **The last backbone blocks matter little for depth.** Block 11's MLP works with 256 of its 1536 hidden units, block 10's with 512; the late attention projections are low-rank.
+- **The early and middle backbone is not redundant.** Halving any MLP there costs 1.6-2.8% output error; removing any block is far more expensive.
+- 4.6% of the parameters (the camera decoder) only serve the camera-pose outputs, which monocular depth does not need; the optimized model exports only the depth output.
+
+Notes: the parameter reduction is 23.5% from 17 edits plus 4.6% from dropping the camera outputs. Part of the latency gain comes from the simplified fixed-shape graph alone (15.6 ms / 264 ms); the edits account for −10% on the GPU and −34% on the CPU. Calibration and test data are indoor scenes only.
+
+## Model downloads
+
+| Model | Format | Download |
+|---|---|---|
+| Depth Anything 3 Small, optimized (18.5M parameters, depth output only) | ONNX, fp32 | Hugging Face: _TBD, coming soon_ |
+
+The original model is Apache-2.0 licensed; the optimized version will be published under the same license.
+
+## How it works
+
+1. **Load and analyze** (`lap analyze`): fix the input shapes from the calibration data, constant-fold, and split the graph into small **regions** found from structure alone: linear ops, linear pairs (linear → elementwise → linear, e.g. a transformer MLP or conv → ReLU → conv) and residual branches. For each region the report lists signals: weight and output ranks, channel importance, input coverage, branch ablation error.
+2. **Decide** (the LLM, `optimize` skill): read the report and `context.md` (what the model does, which outputs matter), form hypotheses, and screen candidates: remove a branch, reduce a pair's hidden width, or make a linear op low-rank.
+3. **Fit and verify** (`lap fit`, `lap apply`): the replacement's weights are fitted in closed form (ridge least squares) to reproduce the region's original outputs, using inputs from the already-modified model so that every edit also compensates earlier ones. An edit is accepted only if the error of the whole model stays within the limits.
+4. **Finalize** (`lap finalize`): refit all edits upstream-first, check the combined result on held-out data, run the user's own evaluation command (e.g. accuracy against ground truth), and write `optimized.onnx`.
+
+Everything is recorded in `report.md` (findings with evidence and reasoning, experiment log) and `edits.json` (a replayable edit log), both versioned with git. See the [design document](design_doc/design.md) for details.
 
 ## Install as a Claude Code plugin
 
-This repository is a Claude Code plugin and its own marketplace. Requires [uv](https://docs.astral.sh/uv/) and access to the repository.
+This repository is a Claude Code plugin and its own marketplace. Requires [uv](https://docs.astral.sh/uv/) (an NVIDIA GPU is used automatically when available).
 
 ```
 /plugin install llm-assisted-pruning --marketplace gavguile/LLMAssistedPruning
@@ -44,6 +79,27 @@ lap finalize <study>                    # held-out check, optimized.onnx, report
 
 Replacements: `remove` (residual branch), `width=<k>` (hidden width of a linear pair), `rank=<r>` (low-rank linear op).
 
+## Reproduce the Depth Anything 3 example
+
+```sh
+uv sync
+uv run --group examples examples/depth_anything_v3/download_model.py   # ONNX model -> examples/depth_anything_v3/models/
+uv run --group examples examples/depth_anything_v3/download_nyu.py     # NYUv2 (~3 GB) -> examples/depth_anything_v3/data/
+uv run --group examples examples/depth_anything_v3/evaluate.py         # original model vs. ground truth
+bin/lap analyze examples/depth_anything_v3/study                       # rebuild the cache for the committed study
+bin/lap finalize examples/depth_anything_v3/study                      # replay edits.json, write optimized.onnx
+uv run --group examples examples/depth_anything_v3/make_figure.py      # the comparison figure above
+```
+
+`calibrate_limits.py` reproduces the sweep of 79 single edits that calibrated the default acceptance limits (design §6).
+
+## Layout
+
+- `.claude-plugin/`, `skills/`, `bin/lap`, `src/llm_assisted_pruning/`: the plugin (manifests, LLM skills, command-line tool, Python package).
+- `examples/`: model-specific examples (download scripts, evaluation, studies).
+- `tests/`: unit tests on small ONNX models generated in code.
+- `design_doc/`: [design document](design_doc/design.md) and [implementation plan](design_doc/implementation_plan.md).
+
 ## Development
 
 Python 3.13 is pinned in `.python-version`. Always use uv:
@@ -63,16 +119,6 @@ The version lives in `.claude-plugin/plugin.json` and `pyproject.toml` (a test c
 
 1. Bump the version in both files and commit.
 2. `claude plugin tag --push` creates and pushes the tag `llm-assisted-pruning--v<version>`.
-
-## Example: Depth Anything 3 Small on NYUv2
-
-The tool itself is model-agnostic. Examples live in `examples/`, each with its own download scripts and data.
-
-```sh
-uv run --group examples examples/depth_anything_v3/download_model.py   # ONNX model -> examples/depth_anything_v3/models/
-uv run --group examples examples/depth_anything_v3/download_nyu.py     # NYUv2 (~3 GB) -> examples/depth_anything_v3/data/
-uv run --group examples examples/depth_anything_v3/evaluate.py         # sanity check: original model vs. ground truth
-```
 
 ## License
 
