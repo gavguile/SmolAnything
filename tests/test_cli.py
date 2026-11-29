@@ -45,3 +45,24 @@ def test_end_to_end(tmp_path, capsys):
     assert main(["finalize", str(s)]) == 0
     assert (s / "optimized.onnx").exists()
     assert "## 5. Combined result" in (s / "report.md").read_text()
+
+
+def test_unevaluated_outputs_guarded_and_pruned(tmp_path):
+    import onnx
+
+    model = models.two_outputs()
+    main_out, side_out = (o.name for o in model.graph.output)
+    path, calib = models.save(model, tmp_path / "m", 30)
+    s = tmp_path / "study"
+    assert main(["init", str(s), "--model", str(path), "--calibration", str(calib)]) == 0
+    cfg = json.loads((s / "study.json").read_text())
+    cfg.update({"outputs": [main_out], "prune_unevaluated_outputs": True})
+    (s / "study.json").write_text(json.dumps(cfg))
+    assert main(["analyze", str(s)]) == 0
+    assert "not evaluated" in (s / "report.md").read_text()
+    regions = json.loads((s / ".lap" / "regions.json").read_text())
+    side_pair = next(r["id"] for r in regions if r["level"] == "pair" and "side1" in r["main_node"])
+    assert main(["fit", str(s), side_pair, "width=12"]) == 1  # refused: cannot be verified
+    assert main(["finalize", str(s)]) == 0
+    exported = onnx.load(str(s / "optimized.onnx"))
+    assert [o.name for o in exported.graph.output] == [main_out]

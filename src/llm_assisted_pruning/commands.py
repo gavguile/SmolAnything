@@ -86,6 +86,10 @@ class _Trial:
     def __init__(self, ws: Workspace, region_id: str, full: bool):
         self.ws = ws
         self.region = ws.region(region_id)
+        if not ws.is_evaluated(self.region):
+            raise T.TransformError(f"{self.region.id} only affects outputs that are not evaluated "
+                                   f"({', '.join(ws.output_names())} are); changing it cannot be verified. "
+                                   "See `prune_unevaluated_outputs` in study.json instead.")
         hit = ws.conflict(self.region)
         if hit:
             raise T.TransformError(f"{self.region.id} overlaps nodes already changed by {hit} (one edit per region)")
@@ -266,7 +270,8 @@ def cmd_finalize(study_dir: str) -> int:
     cur = ws.build(edits, progress)
     err_s = ws.error(cur, edits, "search")
     out_path = ws.study.root / "optimized.onnx"
-    cur.save(out_path)
+    export = ws.pruned_to_evaluated(cur) if ws.study.prune_unevaluated_outputs else cur
+    export.save(out_path)
     evals = []
     if ws.study.evaluate_cmd:
         progress("evaluation command: original model")
@@ -276,9 +281,9 @@ def cmd_finalize(study_dir: str) -> int:
     report.update(ws.study.report_path, {
         1: sections.overview(ws, _notes(ws), cur, err_s, err_h),
         2: sections.network_map(ws),
-        5: sections.combined(ws, edits, err_s, err_h, ws.base, cur, dropped, evals),
+        5: sections.combined(ws, edits, err_s, err_h, ws.base, export, dropped, evals, edited=cur),
     }, _title(ws))
-    p0, p1 = metrics.count_params(ws.base), metrics.count_params(cur)
+    p0, p1 = metrics.count_params(ws.base), metrics.count_params(export)
     say(f"Finalized: {len(edits)} edits, parameters {report.big(p0)} → {report.big(p1)} (−{report.pct((p0 - p1) / p0)}), "
         f"global error search {report.pct(err_s)}, held-out {report.pct(err_h)} (limit {report.pct(COMBINED_LIMIT)}).")
     if dropped:

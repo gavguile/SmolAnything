@@ -13,7 +13,7 @@ REPORT = "report.md"
 EDITS = "edits.json"
 CACHE = ".lap"
 
-KNOWN_KEYS = {"model", "calibration", "outputs", "evaluate"}
+KNOWN_KEYS = {"model", "calibration", "outputs", "evaluate", "prune_unevaluated_outputs"}
 
 CONTEXT_TEMPLATE = """# Model context
 
@@ -48,6 +48,7 @@ class Study:
     calibration_dir: Path
     outputs: list[str] | None
     evaluate_cmd: str | None
+    prune_unevaluated_outputs: bool = False
 
     @property
     def cache_dir(self) -> Path:
@@ -85,7 +86,10 @@ class Study:
         outputs = cfg.get("outputs")
         if outputs is not None and (not isinstance(outputs, list) or not all(isinstance(o, str) for o in outputs)):
             raise StudyError("'outputs' must be a list of output names")
-        return cls(root, model, calib, outputs, cfg.get("evaluate"))
+        prune = cfg.get("prune_unevaluated_outputs", False)
+        if not isinstance(prune, bool):
+            raise StudyError("'prune_unevaluated_outputs' must be true or false")
+        return cls(root, model, calib, outputs, cfg.get("evaluate"), prune)
 
     @classmethod
     def init(cls, root: str | Path, model: str | Path, calibration: str | Path) -> Study:

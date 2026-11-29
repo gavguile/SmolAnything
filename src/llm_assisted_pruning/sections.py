@@ -57,6 +57,15 @@ def overview(ws, notes: dict, cur: Graph, err_search: float, err_heldout: float 
         f"{pct(COMBINED_LIMIT)} (held-out split). Global error = mean relative L2 error of the evaluated outputs "
         "against the original model, max over outputs.",
         f"- **Applied edits:** {len(ws.log.edits)}",
+    ]
+    unevaluated = [o for o in base.graph_outputs if o not in ws.output_names()]
+    if unevaluated:
+        p_eval = metrics.count_params(ws.pruned_to_evaluated(base))
+        lines.append(f"- **Not evaluated:** outputs {', '.join(f'`{o}`' for o in unevaluated)}. {big(p0 - p_eval)} "
+                     f"parameters ({pct((p0 - p_eval) / p0)}) only serve these outputs; regions there are marked "
+                     "`not evaluated` and cannot be edited. `prune_unevaluated_outputs: true` in study.json makes "
+                     "`lap finalize` export only the evaluated outputs" + (" (enabled)." if s.prune_unevaluated_outputs else "."))
+    lines += [
         "",
         table(["", "Base", "Current", "Saved"], rows),
     ]
@@ -70,6 +79,8 @@ def status_map(ws) -> dict[str, str]:
     for r in ws.regions:
         if r.id in by_region:
             out[r.id] = f"edited ({by_region[r.id]})"
+        elif not ws.is_evaluated(r):
+            out[r.id] = "not evaluated"
         else:
             hit = next((touched[n] for n in r.nodes if n in touched), None)
             out[r.id] = f"unavailable ({hit})" if hit else "available"
@@ -125,13 +136,18 @@ def analysis_tables(ws, stats: dict) -> str:
 
 
 def combined(ws, edits, err_search: float, err_heldout: float, base: Graph, cur: Graph, dropped: list[str],
-             evals: list[tuple[str, str]]) -> str:
+             evals: list[tuple[str, str]], edited: Graph | None = None) -> str:
     p0, p1 = metrics.count_params(base), metrics.count_params(cur)
     m0, m1 = metrics.count_macs(base), metrics.count_macs(cur)
+    split = ""
+    if edited is not None and edited is not cur:
+        pe = metrics.count_params(edited)
+        split = (f" — {big(p0 - pe)} from the edits, {big(pe - p1)} from dropping the outputs that are not evaluated "
+                 f"(`prune_unevaluated_outputs`)")
     rows = [[e.id, e.finding or "–", e.region, e.replacement, pct(e.error_increase), big(e.params_saved)] for e in edits]
     lines = [
         f"- **Applied edits:** {len(edits)}" + (f" (dropped to meet the combined limit: {', '.join(dropped)})" if dropped else ""),
-        f"- **Parameters:** {big(p0)} → {big(p1)} (−{pct((p0 - p1) / p0)})",
+        f"- **Parameters:** {big(p0)} → {big(p1)} (−{pct((p0 - p1) / p0)}){split}",
         f"- **MACs:** {big(m0)} → {big(m1)} (−{pct((m0 - m1) / m0)})",
         f"- **Global error:** search {pct(err_search)}, held-out {pct(err_heldout)}",
         "- **Optimized model:** `optimized.onnx` in the study directory (rebuilt from `edits.json`, not committed)",

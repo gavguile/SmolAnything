@@ -4,5 +4,6 @@
   "outputs": [
     "predicted_depth"
   ],
-  "evaluate": "uv run --group examples ../evaluate.py --model {model}"
+  "evaluate": "uv run --group examples ../evaluate.py --model {model}",
+  "prune_unevaluated_outputs": true
 }

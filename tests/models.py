@@ -59,14 +59,14 @@ class Builder:
     def layernorm(self, x: str, d: int) -> str:
         return self.op("LayerNormalization", [x, self.const(np.ones(d)), self.const(np.zeros(d))], axis=-1)
 
-    def model(self, x_shape, y: str, x_name: str = "x") -> onnx.ModelProto:
+    def model(self, x_shape, y: str, x_name: str = "x", extra_outputs: tuple[str, ...] = ()) -> onnx.ModelProto:
         inp = helper.make_tensor_value_info(x_name, TensorProto.FLOAT, x_shape)
         g = helper.make_graph(self.nodes, "test", [inp], [], self.inits)
         m = helper.make_model(g, opset_imports=[helper.make_opsetid("", OPSET)])
         m.ir_version = 9
         inferred = onnx.shape_inference.infer_shapes(m)
-        vi = next(v for v in inferred.graph.value_info if v.name == y)
-        m.graph.output.append(vi)
+        for name in (y, *extra_outputs):
+            m.graph.output.append(next(v for v in inferred.graph.value_info if v.name == name))
         onnx.checker.check_model(m)
         return m
 
@@ -110,6 +110,16 @@ def silu_mlp() -> onnx.ModelProto:
     h = b.op("Mul", [h, s])
     y = b.linear(h, 32, 16, "fc2")
     return b.model(["batch", 5, 16], y)
+
+
+def two_outputs() -> onnx.ModelProto:
+    """An MLP output `main` plus a side head `side` that does not influence `main`."""
+    b = Builder(6)
+    h = b.op("Relu", [b.linear("x", 16, 32, "fc1")])
+    main = b.linear(h, 32, 16, "fc2")
+    side = b.linear(b.op("Relu", [b.linear("x", 16, 24, "side1")]), 24, 4, "side2")
+    m = b.model(["batch", 6, 16], main, extra_outputs=(side,))
+    return m
 
 
 def no_regions() -> onnx.ModelProto:

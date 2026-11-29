@@ -203,6 +203,39 @@ class Workspace:
                 touched.setdefault(n, e.id)
         return touched
 
+    def evaluated_nodes(self) -> set[str]:
+        """Nodes that can influence at least one evaluated output."""
+        if getattr(self, "_live", None) is None:
+            g = self.base
+            live: set[str] = set()
+            stack = list(self.output_names())
+            seen: set[str] = set()
+            while stack:
+                t = stack.pop()
+                if t in seen:
+                    continue
+                seen.add(t)
+                n = g.producer.get(t)
+                if n is not None and n.name not in live:
+                    live.add(n.name)
+                    stack.extend(i for i in n.input if i)
+            self._live = live
+        return self._live
+
+    def is_evaluated(self, region: Region) -> bool:
+        live = self.evaluated_nodes()
+        return any(n in live for n in region.nodes)
+
+    def pruned_to_evaluated(self, graph: Graph) -> Graph:
+        g = graph.copy()
+        keep = [o for o in g.model.graph.output if o.name in set(self.output_names())]
+        del g.model.graph.output[:]
+        g.model.graph.output.extend(keep)
+        g.invalidate()
+        g.eliminate_dead_nodes()
+        g.infer()
+        return g
+
     def conflict(self, region: Region, edits: list[Edit] | None = None) -> str | None:
         touched = self.touched_by(self.log.edits if edits is None else edits)
         for n in region.nodes:
