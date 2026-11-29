@@ -1,0 +1,20 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test-and-validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Tests
+        run: uv run --locked pytest -q
+      - name: CLI entry point
+        run: bin/lap --version
+      - name: Validate Claude Code plugin and marketplace
+        run: |
+          npx -y @anthropic-ai/claude-code@2.1.332 plugin validate --strict .
+          npx -y @anthropic-ai/claude-code@2.1.332 plugin validate --strict .claude-plugin/marketplace.json

@@ -1,14 +1,26 @@
 [project]
 name = "llm-assisted-pruning"
 version = "0.1.0"
+description = "Find and optimize parts of ONNX models that can be approximated, simplified or removed, with LLM assistance"
 requires-python = ">=3.13"
 dependencies = [
-    "h5py>=3.16.0",
-    "huggingface-hub>=2.5.0",
     "numpy>=2.5.5",
     "onnx>=1.23.2",
     "onnxruntime>=1.32.0",
     "onnxsim>=0.8.1",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+examples = [
+    "h5py>=3.16.0",
+    "huggingface-hub>=2.5.0",
     "pillow>=13.0.0",
     "scipy>=1.18.1",
 ]
+
+[build-system]
+requires = ["uv_build>=0.13,<0.14"]
+build-backend = "uv_build"

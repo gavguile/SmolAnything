@@ -1,7 +1,7 @@
 """Download the Depth Anything 3 Small ONNX model from Hugging Face.
 
 Usage:
-    uv run examples/depth_anything_v3/download_model.py [--out DIR] [--revision main]
+    uv run --group examples examples/depth_anything_v3/download_model.py [--out DIR] [--revision main]
 
 Default output directory: models/ next to this script.
 

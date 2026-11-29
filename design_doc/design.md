@@ -1,12 +1,12 @@
 # LLM-Assisted Pruning: Design Document
 
-Status: **Draft (v1 scope)**. This document describes one minimal version. Each point has exactly one decision. Anything beyond it is listed in §10 *Later*.
+Status: **Draft (v1 scope)**. This document describes one minimal version. Each point has exactly one decision. Anything beyond it is listed in §11 *Later*.
 
 ## 1. Goal
 
 **Find the parts of a trained ONNX model that can be well approximated or simplified, or that barely matter at all, and optimize them.**
 
-The tool works on **any valid ONNX model**. It contains no code for any specific architecture. Model-specific material (download scripts, datasets, task metrics) lives only in `examples/` (§6).
+The tool works on **any valid ONNX model**. It contains no code for any specific architecture. Model-specific material (download scripts, datasets, task metrics) lives only in `examples/` (§7).
 
 This is a discovery tool. There is no fixed target such as a latency budget or a target size. The tool looks for *potential*:
 
@@ -18,7 +18,7 @@ For each chunk found, it shows the evidence and an optimized replacement. The re
 
 ### Core idea: local approximation of very small regions
 
-The network is cut into **very small regions**, found from the graph structure alone (§4.3). For each region we record its input and output activations on the calibration data. Then we try to find a **cheaper replacement that reproduces the same input→output mapping closely enough**. Its weights are **fitted directly to the recorded activations**, not learned by training the whole network.
+The network is cut into **very small regions**, found from the graph structure alone (§5.3). For each region we record its input and output activations on the calibration data. Then we try to find a **cheaper replacement that reproduces the same input→output mapping closely enough**. Its weights are **fitted directly to the recorded activations**, not learned by training the whole network.
 
 Why very small regions: **a small calibration set is enough, with little risk of overfitting.**
 
@@ -29,14 +29,14 @@ Why very small regions: **a small calibration set is enough, with little risk of
 Risks of this approach and how v1 handles them:
 
 - **The data may not cover all of a region's inputs.** → Ridge regularization, and the report shows how many directions of each region's inputs the calibration data covers.
-- **Local errors add up.** → Sequential fitting (§4.3) and a global check after every edit (§4.6).
-- **Some savings only exist across several regions.** → Regions are nested (§4.3), so the LLM can choose a larger one.
+- **Local errors add up.** → Sequential fitting (§5.3) and a global check after every edit (§5.6).
+- **Some savings only exist across several regions.** → Regions are nested (§5.3), so the LLM can choose a larger one.
 
 ### Role of the LLM
 
 Classical algorithms find *signals*: low activations, small weight norms, low-rank spectra, high tolerance to removal. Scripts that act on these signals automatically leave potential unused, because they don't understand the **context**. The LLM **makes the optimization decisions**: it interprets the signals in the context of the whole network and decides what to try.
 
-This split is also what keeps the code generic: **the code knows only graph structure, the LLM brings the architectural understanding.** The LLM gets that understanding from the graph itself (op types, shapes, node names, which are often meaningful, e.g. `/backbone/blocks.3/mlp/fc1`) and from a short description of the model written by the user (`context.md`, §2). Examples of decisions:
+This split is also what keeps the code generic: **the code knows only graph structure, the LLM brings the architectural understanding.** The LLM gets that understanding from the graph itself (op types, shapes, node names, which are often meaningful, e.g. `/backbone/blocks.3/mlp/fc1`) and from a short description of the model written by the user (`context.md`, §3). Examples of decisions:
 
 - **What a signal means depends on where it is.** A small branch output in an early block may mean the block barely changes the network and can be removed. The same signal right before an output head may carry fine detail that matters.
 - **Combining weak signals.** No single statistic decides, but several weak ones together can make a strong case.
@@ -50,21 +50,49 @@ This split is also what keeps the code generic: **the code knows only graph stru
 - Unstructured sparsity. All pruning is **structured**: whole hidden channels, ranks or branches.
 - Quantization.
 
-## 2. Inputs and Outputs
+## 2. Deliverables
+
+The repository delivers one thing: a **Claude Code plugin** named `llm-assisted-pruning`. The repository root is the plugin, and the repository is also its own marketplace, so a release is installed with:
+
+```
+/plugin install llm-assisted-pruning --marketplace gavguile/LLMAssistedPruning
+```
+
+The plugin contains:
+
+| Part | Location | What it is |
+|---|---|---|
+| Skills | `skills/` | The LLM harness (§5.5): instructions that drive the analyze → hypothesize → experiment → verify → record loop |
+| Command-line tool `lap` | `bin/lap` | A thin wrapper that runs the Python package through uv. Claude Code puts `bin/` on the Bash tool's PATH while the plugin is enabled, so skills call `lap <command>` |
+| Python package | `src/llm_assisted_pruning/` | The core tool (§5): loader, regions, analysis, fitting, transforms, verification, report |
+| Manifests | `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json` | Plugin metadata and version; the marketplace entry with source `./` |
+
+What a user gets from running it on their model is a **study** (§3): the report `report.md`, the edit log `edits.json`, and the optimized ONNX model rebuilt from it.
+
+Also in the repository but not used by the plugin at runtime: the DA3 example (§7), tests, and this design document.
+
+**Requirements on the user's machine:** Claude Code and uv. On first use, `bin/lap` lets uv create the environment in `<plugin root>/.venv` from the committed `uv.lock`. Each plugin version gets its own directory, so the environment is rebuilt after an update and cleaned up with the old version.
+
+**Releases.**
+- The version is set in `.claude-plugin/plugin.json` and `pyproject.toml`. A test checks that both match. The marketplace entry has no version of its own.
+- A release is: bump the version in both files, commit, then `claude plugin tag --push`, which creates and pushes the git tag `llm-assisted-pruning--v<version>`.
+- CI (GitHub Actions) runs on every push: the tests, `bin/lap --version`, and `claude plugin validate --strict` on both the plugin and the marketplace.
+
+## 3. Inputs and Outputs
 
 Everything for one model lives in a **study directory**, whose path the user chooses.
 
 | Item | Format |
 |---|---|
-| `study.json` | Paths to the model and calibration data, the outputs to evaluate (default: all float outputs), and an optional evaluation command (§4.6) |
+| `study.json` | Paths to the model and calibration data, the outputs to evaluate (default: all float outputs), and an optional evaluation command (§5.6) |
 | Model | Any valid `.onnx` file, with or without an external data file |
 | Calibration data | A directory with one `<input_name>.npy` per model input. Axis 0 is the model's batch axis; all other axes match the model input. Data is already preprocessed exactly as the model expects |
 | `context.md` | A short description of the model written by the user: what it does, what its inputs and outputs mean. Read by the LLM |
-| `report.md` | The report: one Markdown file (§4.7) |
+| `report.md` | The report: one Markdown file (§5.7) |
 | `edits.json` | Every edit applied, in order. Replaying it rebuilds the optimized model |
 | Optimized model | `.onnx`: all applied findings. Rebuilt from the edit log and not stored in git |
 
-## 3. Pipeline
+## 4. Pipeline
 
 ```
 load ONNX ──► find regions ──► analyze ──► write report.md
@@ -85,9 +113,9 @@ load ONNX ──► find regions ──► analyze ──► write report.md
    final check of the combined result: held-out split + optional evaluation command
 ```
 
-## 4. Components
+## 5. Components
 
-### 4.1 Model Loader
+### 5.1 Model Loader
 
 - Load with `onnx`, including any external data file.
 - Fix every dynamic input dimension to the calibration data's shape, with batch size 1.
@@ -98,17 +126,17 @@ load ONNX ──► find regions ──► analyze ──► write report.md
 - Fold constant per-channel scales (`Mul` by a constant vector, e.g. LayerScale) and `BatchNormalization` into the neighbouring linear op.
 - To capture activations, add intermediate tensors as graph outputs and run the model in ONNX Runtime.
 
-### 4.2 Analysis Tools
+### 5.2 Analysis Tools
 
 Per region, on the search split of the calibration data:
 
 - **Weights:** norm per output channel of each linear op, singular-value spectrum of each linear op.
 - **Activations:** RMS per hidden channel of each linear pair; norm of each residual branch's output relative to its skip input; input coverage: the number of singular values of X_in needed for 99% of the energy, divided by the input dimension.
-- **Sensitivity:** ablation, i.e. remove a branch or zero a hidden channel and measure the global error (§4.6).
+- **Sensitivity:** ablation, i.e. remove a branch or zero a hidden channel and measure the global error (§5.6).
 
 Results are written into `report.md` as compact tables. No raw tensors.
 
-### 4.3 Regions and Local Approximation
+### 5.3 Regions and Local Approximation
 
 **Regions** are found from the graph structure alone, at three nested levels:
 
@@ -138,10 +166,10 @@ Any part of the graph that matches no pattern is simply left unchanged. The tool
 
 **Scoring a candidate.**
 1. Local error: relative error of the replacement on Y_out. Cheap, used to filter candidates.
-2. Global error: output error against the original model (§4.6). Acceptance is based on this.
+2. Global error: output error against the original model (§5.6). Acceptance is based on this.
 3. Savings: parameters and MACs. Reported, not used as a target.
 
-### 4.4 Transform Library
+### 5.4 Transform Library
 
 The LLM can only edit through these deterministic transforms. Each one is a function: (graph, parameters) → new graph.
 
@@ -149,7 +177,7 @@ The LLM can only edit through these deterministic transforms. Each one is a func
 - `reduce_width(region, keep_channels)`
 - `low_rank(region, rank)`
 
-### 4.5 LLM Harness
+### 5.5 LLM Harness
 
 Implemented as **Claude Code skills**. Each analysis tool, fit, transform and verification step is a skill the LLM can call. The loop:
 
@@ -159,17 +187,17 @@ Implemented as **Claude Code skills**. Each analysis tool, fit, transform and ve
 - **Verify:** the harness applies the edit and measures the global error. Accept or roll back.
 - **Record:** update `report.md` and `edits.json`, then commit.
 
-### 4.6 Verification
+### 5.6 Verification
 
 - After each edit: ONNX checker, shape inference, and a test run in ONNX Runtime.
 - **Quality metric during the loop:** relative error of each evaluated output against the **original model**, ‖y − y_orig‖ / ‖y_orig‖ per sample, averaged over samples. The global error is the largest of these over the evaluated outputs.
 - **Calibration split:** samples are split once **80% search / 20% held-out** with a fixed seed. The loop only uses the search split.
 - **Final check of the combined result:**
   1. Global error on the held-out split.
-  2. If `study.json` defines an **evaluation command**, it is run on both the original and the optimized model, and its output is copied into the report. This is how task-specific metrics against ground truth come in (e.g. depth accuracy in the example, §6), without any task-specific code in the tool.
+  2. If `study.json` defines an **evaluation command**, it is run on both the original and the optimized model, and its output is copied into the report. This is how task-specific metrics against ground truth come in (e.g. depth accuracy in the example, §7), without any task-specific code in the tool.
 - Savings metrics (reported only): parameter count and MACs of `MatMul`/`Gemm`/`Conv` ops, computed from static shapes.
 
-### 4.7 Report (`report.md`)
+### 5.7 Report (`report.md`)
 
 The report is both the **main output for the developer** and the **working base for the LLM**. The analysis tools fill it first. The LLM then reads it, decides what to try, and writes its findings into it. It is a single Markdown file, read and edited directly. There is no separate data store and no rendering step.
 
@@ -183,22 +211,22 @@ The report is both the **main output for the developer** and the **working base 
 
 1. **Overview:** model, calibration data, setup (tool commit, model hash, calibration-data hash, LLM model), total savings and global error of the combined result.
 2. **Network map:** table of all regions with their level, op types, shapes, main node name and potential (removable / approximable / no finding).
-3. **Per-region analysis:** the signals from §4.2.
+3. **Per-region analysis:** the signals from §5.2.
 4. **Findings:** ranked by potential = parameters saved ÷ (global error increase + 0.0001). Each finding has a permanent ID (`F001`, `F002`, …), a status (`proposed`, `verified`, `applied`, `rejected`, or `superseded by <id>`), the region, the replacement, local and global error, savings, confidence, evidence, and the LLM's reasoning. Confidence is *high* if the region's input coverage is ≥ 0.9, *medium* if ≥ 0.5, *low* otherwise. Findings are never deleted, only given a new status.
-5. **Combined result:** the findings applied together, with the final-check numbers from §4.6.
+5. **Combined result:** the findings applied together, with the final-check numbers from §5.6.
 6. **Experiment log:** every experiment, including rejected ones, with a one-line reason.
 
 **Versioning.** `report.md`, `edits.json`, `context.md` and `study.json` are committed to git. Every LLM iteration ends with a commit that summarizes what changed. Git history is the version history. The model, the calibration data and the activations are not committed. They are referenced by path and content hash.
 
 **Resuming.** A new session starts by reading `report.md` and continues from there. The report is the LLM's memory across sessions.
 
-## 5. Acceptance Criteria
+## 6. Acceptance Criteria
 
 - A finding is `verified` if the model, with only this finding applied, has a **global error ≤ 0.5%** on the search split, **and** it saves parameters or MACs.
 - The combined result must have a **global error ≤ 2%** on the held-out split. If it fails, the applied finding with the lowest potential is removed, one at a time, until it passes.
 - The developer decides which findings to keep.
 
-## 6. Example: Depth Anything 3 Small
+## 7. Example: Depth Anything 3 Small
 
 The first example, used to develop and demonstrate the tool. It lives entirely in `examples/depth_anything_v3/`; nothing in the core depends on it.
 
@@ -217,30 +245,34 @@ The first example, used to develop and demonstrate the tool. It lives entirely i
 
 `models/` and `data/` are gitignored.
 
-## 7. Repository Layout
+## 8. Repository Layout
 
 ```
+.claude-plugin/             plugin.json (metadata, version) and marketplace.json
+bin/lap                     command-line entry point used by the skills
+skills/                     Claude Code skills of the harness
 src/llm_assisted_pruning/   core tool: loader, regions, analysis, fitting, transforms, verification, report
-.claude/skills/             Claude Code skills of the harness
-tests/                      unit tests on small ONNX graphs generated in code
+tests/                      unit tests on small ONNX graphs generated in code, plus release checks
 examples/<name>/            one directory per example: scripts, study/, gitignored models/ and data/
+.github/workflows/          CI: tests and plugin validation
 design_doc/                 this document
+pyproject.toml, uv.lock     Python project; example-only dependencies are in the `examples` dependency group
 ```
 
 **Rule:** nothing outside `examples/` may contain model-specific code. Region detection and transforms are tested on small generated graphs (an MLP, a residual MLP, a small residual CNN) so that their generality does not depend on any example.
 
-## 8. Risks
+## 9. Risks
 
 - Overfitting to the calibration set → small regions, ridge fits, held-out split, optional ground-truth evaluation on separate data.
 - Region patterns miss common structures in some architectures → those parts stay unchanged. The network map shows how much of the model is covered by regions.
 - A dynamic-shape export does not fully simplify, or behaves differently at a fixed shape → the loader compares outputs before and after simplification.
 - The LLM makes invalid edits → it can only use the transform library, and every edit is validated and can be rolled back.
 
-## 9. Tech Stack
+## 10. Tech Stack
 
-Python 3.13, managed with **uv** (always: `uv sync` to set up, `uv run` to run, `uv add` for dependencies; `pyproject.toml` + `uv.lock` are committed). Core packages: `onnx`, `onnxruntime`, `onnxsim`, `numpy`. The DA3 example additionally uses `huggingface_hub`, `h5py`, `scipy` and `Pillow`. Claude Code skills for the harness.
+Python 3.13, managed with **uv** (always: `uv sync` to set up, `uv run` to run, `uv add` for dependencies; `pyproject.toml` + `uv.lock` are committed). Core packages: `onnx`, `onnxruntime`, `onnxsim`, `numpy`. The DA3 example additionally uses `huggingface_hub`, `h5py`, `scipy` and `Pillow` (dependency group `examples`, not installed for plugin users). Delivered as a Claude Code plugin (§2).
 
-## 10. Later (out of scope for v1)
+## 11. Later (out of scope for v1)
 
 - **Image restoration networks** (e.g. NAFNet) as a second example.
 - Attention-head reduction (needs reliable detection of attention patterns).

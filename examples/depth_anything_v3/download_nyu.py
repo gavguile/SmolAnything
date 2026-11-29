@@ -1,7 +1,7 @@
 """Download labeled NYUv2 and convert it to .npy files for the DA3-Small example.
 
 Usage:
-    uv run examples/depth_anything_v3/download_nyu.py [--out DIR] [--delete-raw]
+    uv run --group examples examples/depth_anything_v3/download_nyu.py [--out DIR] [--delete-raw]
 
 Default output directory: data/ next to this script.
 

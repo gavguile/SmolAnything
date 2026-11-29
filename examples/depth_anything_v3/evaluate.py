@@ -1,7 +1,7 @@
 """Evaluate a DA3-Small ONNX model (original or optimized) against NYUv2 ground-truth depth.
 
 Usage:
-    uv run examples/depth_anything_v3/evaluate.py [--model PATH] [--data DIR] [-n 50]
+    uv run --group examples examples/depth_anything_v3/evaluate.py [--model PATH] [--data DIR] [-n 50]
 
 Defaults: the downloaded original model and data/ next to this script.
 Run it on the original model first to confirm the example setup works.

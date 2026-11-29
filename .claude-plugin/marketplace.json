@@ -1,0 +1,14 @@
+{
+  "name": "lap",
+  "owner": {
+    "name": "Christopher Dietz"
+  },
+  "description": "Marketplace for the LLM-Assisted Pruning plugin.",
+  "plugins": [
+    {
+      "name": "llm-assisted-pruning",
+      "source": "./",
+      "description": "Find parts of any ONNX model that can be approximated, simplified or removed, and optimize them with LLM-driven decisions verified on calibration data."
+    }
+  ]
+}

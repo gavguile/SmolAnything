@@ -1,0 +1,7 @@
+#!/usr/bin/env sh
+# Entry point of the plugin's command-line tool. Claude Code puts bin/ on the
+# Bash tool's PATH while the plugin is enabled, so skills can call `lap ...`.
+# uv creates the environment in <plugin root>/.venv on first use, from uv.lock.
+set -e
+ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+exec uv run --quiet --locked --no-dev --project "$ROOT" python -m llm_assisted_pruning "$@"
