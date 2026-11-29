@@ -7,5 +7,10 @@
     "name": "Christopher Dietz"
   },
   "repository": "https://github.com/gavguile/LLMAssistedPruning",
-  "keywords": ["onnx", "pruning", "model-compression"]
+  "license": "MIT",
+  "keywords": [
+    "onnx",
+    "pruning",
+    "model-compression"
+  ]
 }

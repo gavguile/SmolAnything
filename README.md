@@ -50,3 +50,7 @@ uv run --group examples examples/depth_anything_v3/download_model.py   # ONNX mo
 uv run --group examples examples/depth_anything_v3/download_nyu.py     # NYUv2 (~3 GB) -> examples/depth_anything_v3/data/
 uv run --group examples examples/depth_anything_v3/evaluate.py         # sanity check: original model vs. ground truth
 ```
+
+## License
+
+MIT, see [LICENSE](LICENSE).

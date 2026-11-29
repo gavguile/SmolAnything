@@ -3,6 +3,8 @@ name = "llm-assisted-pruning"
 version = "0.1.0"
 description = "Find and optimize parts of ONNX models that can be approximated, simplified or removed, with LLM assistance"
 requires-python = ">=3.13"
+license = "MIT"
+license-files = ["LICENSE"]
 dependencies = [
     "numpy>=2.5.5",
     "onnx>=1.23.2",
