@@ -1,82 +1,77 @@
 # LLM-Assisted Pruning: Design Document
 
-Status: **Draft (v1 scope)**. This document describes one minimal version. Each point has exactly one decision. Anything beyond it is listed in §9 *Later*.
+Status: **Draft (v1 scope)**. This document describes one minimal version. Each point has exactly one decision. Anything beyond it is listed in §10 *Later*.
 
 ## 1. Goal
 
 **Find the parts of a trained ONNX model that can be well approximated or simplified, or that barely matter at all, and optimize them.**
 
-This is a discovery tool. There is no fixed target such as a latency budget or a target size. The repo looks for *potential*:
+The tool works on **any valid ONNX model**. It contains no code for any specific architecture. Model-specific material (download scripts, datasets, task metrics) lives only in `examples/` (§6).
+
+This is a discovery tool. There is no fixed target such as a latency budget or a target size. The tool looks for *potential*:
 
 - chunks that can be **approximated** well by something cheaper,
-- chunks that can be **simplified** (smaller MLP width, fewer attention heads, lower rank),
+- chunks that can be **simplified** (smaller hidden width, lower rank),
 - chunks that are **not important** to the network and can be removed.
 
 For each chunk found, it shows the evidence and an optimized replacement. The result should be useful to the model's developer, both as an optimized model and as insight into where the network has redundancy.
 
-The v1 target is **Depth Anything 3 Small** (§6). The question we want to answer: can we make an even smaller version that is as good, or even a little better?
-
 ### Core idea: local approximation of very small regions
 
-The network is cut into **very small regions** (§4.3). For each region we record its input and output activations on the calibration data. Then we try to find a **cheaper replacement that reproduces the same input→output mapping closely enough**. Its weights are **fitted directly to the recorded activations**, not learned by training the whole network.
+The network is cut into **very small regions**, found from the graph structure alone (§4.3). For each region we record its input and output activations on the calibration data. Then we try to find a **cheaper replacement that reproduces the same input→output mapping closely enough**. Its weights are **fitted directly to the recorded activations**, not learned by training the whole network.
 
 Why very small regions: **a small calibration set is enough, with little risk of overfitting.**
 
 - **Few parameters per fit.** A small replacement has only a few parameters, so few samples constrain it well.
-- **Many data points per sample.** In a ViT, every token of every image is one input→output pair. One 378×504 image gives 972 patch tokens per layer.
+- **Many data points per sample.** Every token (in a transformer) or every spatial position (in a CNN) of every sample is one input→output pair.
 - **Simple fits.** All fits are closed-form linear least squares with ridge regularization, which has very little capacity to overfit.
 
 Risks of this approach and how v1 handles them:
 
 - **The data may not cover all of a region's inputs.** → Ridge regularization, and the report shows how many directions of each region's inputs the calibration data covers.
 - **Local errors add up.** → Sequential fitting (§4.3) and a global check after every edit (§4.6).
-- **Some savings only exist across several regions.** → The LLM can treat a whole transformer block as one candidate.
+- **Some savings only exist across several regions.** → Regions are nested (§4.3), so the LLM can choose a larger one.
 
 ### Role of the LLM
 
-Classical algorithms find *signals*: low activations, small weight norms, low-rank spectra, high tolerance to removal. Scripts that act on these signals automatically leave potential unused, because they don't understand the **context**. The LLM **makes the optimization decisions**: it interprets the signals in the context of the whole network and decides what to try. Examples:
+Classical algorithms find *signals*: low activations, small weight norms, low-rank spectra, high tolerance to removal. Scripts that act on these signals automatically leave potential unused, because they don't understand the **context**. The LLM **makes the optimization decisions**: it interprets the signals in the context of the whole network and decides what to try.
 
-- **What a signal means depends on where it is.** A small branch output in an early block may mean the block barely changes the residual stream and can be removed. The same signal in a block that feeds the depth head may carry fine edge detail that matters for depth boundaries.
+This split is also what keeps the code generic: **the code knows only graph structure, the LLM brings the architectural understanding.** The LLM gets that understanding from the graph itself (op types, shapes, node names, which are often meaningful, e.g. `/backbone/blocks.3/mlp/fc1`) and from a short description of the model written by the user (`context.md`, §2). Examples of decisions:
+
+- **What a signal means depends on where it is.** A small branch output in an early block may mean the block barely changes the network and can be removed. The same signal right before an output head may carry fine detail that matters.
 - **Combining weak signals.** No single statistic decides, but several weak ones together can make a strong case.
-- **Opportunities across regions.** E.g. several consecutive blocks with tiny contributions, where removing one changes how much the others matter.
+- **Opportunities across regions.** E.g. several consecutive branches with tiny contributions, where removing one changes how much the others matter.
 - **Forming hypotheses and testing them.** "The MLPs in the middle blocks look overprovisioned. Test whether their width can be halved."
 - **Judging risk.** Whether the calibration data likely covers a region's behaviour, which sets the finding's confidence.
 
 ### Non-goals
 
 - Retraining or fine-tuning the whole network.
-- Unstructured sparsity. All pruning is **structured**: whole hidden units, heads, ranks or sub-blocks.
+- Unstructured sparsity. All pruning is **structured**: whole hidden channels, ranks or branches.
 - Quantization.
 
 ## 2. Inputs and Outputs
 
+Everything for one model lives in a **study directory**, whose path the user chooses.
+
 | Item | Format |
 |---|---|
-| Model | One `.onnx` file plus its external data file. The v1 model is [`onnx-community/depth-anything-v3-small`](https://huggingface.co/onnx-community/depth-anything-v3-small) (§6) |
-| Calibration data | `pixel_values.npy` with shape N×1×3×378×504 (batch, views, channels, height, width), already preprocessed exactly as the model expects |
-| Ground-truth set | `gt_pixel_values.npy` + `gt_depth.npy`: NYUv2 test split, used only for the final check (§4.6) |
-| Report | `report.md`: one Markdown file (§4.7) |
-| Edit log | `edits.json`: every edit applied, in order. Replaying it rebuilds the optimized model |
+| `study.json` | Paths to the model and calibration data, the outputs to evaluate (default: all float outputs), and an optional evaluation command (§4.6) |
+| Model | Any valid `.onnx` file, with or without an external data file |
+| Calibration data | A directory with one `<input_name>.npy` per model input. Axis 0 is the model's batch axis; all other axes match the model input. Data is already preprocessed exactly as the model expects |
+| `context.md` | A short description of the model written by the user: what it does, what its inputs and outputs mean. Read by the LLM |
+| `report.md` | The report: one Markdown file (§4.7) |
+| `edits.json` | Every edit applied, in order. Replaying it rebuilds the optimized model |
 | Optimized model | `.onnx`: all applied findings. Rebuilt from the edit log and not stored in git |
-
-### Example setup
-
-Two scripts let a user set up the example in a few minutes and start experimenting:
-
-- `scripts/download_model.py`: downloads the DA3-Small ONNX model from Hugging Face into `models/da3-small/onnx/` (`model.onnx` + `model.onnx_data`) and records the exact commit in `models/da3-small/source.json`.
-- `scripts/download_nyu.py`: downloads the labeled NYUv2 dataset (`nyu_depth_v2_labeled.mat`, ~3 GB, resumable) and the official train/test split. It preprocesses the images exactly like DA3's own input processor (longest side → 504 with area interpolation, each side rounded to a multiple of 14, ImageNet mean/std), so 640×480 becomes **504×378**. It writes `data/nyu/pixel_values.npy` (train split, calibration), `data/nyu/gt_pixel_values.npy` and `data/nyu/gt_depth.npy` (test split, ground truth), and `meta.json`.
-- `scripts/check_example.py`: runs the original model on NYUv2 test images and reports AbsRel and δ1 against ground truth, using the protocol from §4.6. This confirms that the preprocessing is right before any optimization.
-
-`models/` and `data/` are gitignored.
 
 ## 3. Pipeline
 
 ```
-load ONNX ──► split into regions ──► analyze ──► write report.md
-                                                     │
-          ┌──────────────────────────────────────────┘
+load ONNX ──► find regions ──► analyze ──► write report.md
+                                               │
+          ┌────────────────────────────────────┘
           ▼
-   LLM reads report, picks region + replacement
+   LLM reads report + context.md, picks region + replacement
           │
           ▼
    fit replacement ──► apply ──► validate ──► evaluate on search split
@@ -87,75 +82,78 @@ load ONNX ──► split into regions ──► analyze ──► write report.
           └──► repeat until the LLM finds no more promising candidates
                          │
                          ▼
-   final check of the combined result: held-out split + NYUv2 ground truth
+   final check of the combined result: held-out split + optional evaluation command
 ```
 
 ## 4. Components
 
 ### 4.1 Model Loader
 
-- Load with `onnx`, including the external data file.
-- Fix the dynamic input shape to 1×1×3×378×504, then constant-fold with `onnxsim`. This removes the many shape-computation ops (Shape, Gather, Reshape …) that the dynamic export contains, so the transformer blocks become easy to recognize.
+- Load with `onnx`, including any external data file.
+- Fix every dynamic input dimension to the calibration data's shape, with batch size 1.
+- Constant-fold with `onnxsim`. This removes shape-computation ops (Shape, Gather, Reshape …) that dynamic exports contain, so the graph structure becomes clear.
+- Check that the simplified model gives the same outputs as the original on a few calibration samples.
 - Run shape inference.
 - Build an internal graph view: nodes, initializers, producer/consumer maps.
-- Fold LayerScale factors into the preceding linear layer at load time.
+- Fold constant per-channel scales (`Mul` by a constant vector, e.g. LayerScale) and `BatchNormalization` into the neighbouring linear op.
 - To capture activations, add intermediate tensors as graph outputs and run the model in ONNX Runtime.
 
 ### 4.2 Analysis Tools
 
 Per region, on the search split of the calibration data:
 
-- **Weights:** norm per MLP hidden unit and per attention head, singular-value spectrum of each linear layer.
-- **Activations:** norm of the branch output relative to the residual stream, RMS per hidden unit and per head, and input coverage: the number of singular values of X_in needed for 99% of the energy, divided by the input dimension.
-- **Sensitivity:** ablation, i.e. remove a sub-block, head or hidden unit and measure the global error (§4.6).
+- **Weights:** norm per output channel of each linear op, singular-value spectrum of each linear op.
+- **Activations:** RMS per hidden channel of each linear pair; norm of each residual branch's output relative to its skip input; input coverage: the number of singular values of X_in needed for 99% of the energy, divided by the input dimension.
+- **Sensitivity:** ablation, i.e. remove a branch or zero a hidden channel and measure the global error (§4.6).
 
 Results are written into `report.md` as compact tables. No raw tensors.
 
 ### 4.3 Regions and Local Approximation
 
-**Regions.** Only the transformer blocks of the backbone are regions in v1. The depth head stays unchanged. DA3-Small has **12 blocks** with width 384, **6 heads** of size 64, MLP width 1536, and LayerScale (`ls1`, `ls2`). From block 4 on, attention also uses RoPE and q/k LayerNorms. Both work per head, so head reduction can slice them per head. ONNX node names follow the PyTorch modules (`/backbone/blocks.<i>/attn/…`, `/backbone/blocks.<i>/mlp/…`), which makes the blocks easy to locate. Each transformer block has two regions:
+**Regions** are found from the graph structure alone, at three nested levels:
 
-- **Attention sub-block:** LayerNorm → attention → output projection. Its output is the branch that is added to the residual stream.
-- **MLP sub-block:** LayerNorm → fc1 → GELU → fc2. Same.
+| Level | Pattern | Typical examples |
+|---|---|---|
+| **Linear op** | `MatMul` or `Gemm` with a constant weight (plus a following `Add` with a constant bias), or `Conv` with constant weights | a projection, a conv layer |
+| **Linear pair** | linear op A → only elementwise ops (activations, scalar-constant arithmetic) → linear op B, where the tensor between them has no other consumers | a transformer MLP (fc1 → GELU → fc2), conv → ReLU → conv |
+| **Residual branch** | an `Add` whose one input is a tensor T and whose other input is computed only from T, by a subgraph with no other outputs | an attention or MLP sub-block, a residual block in a CNN |
 
-A whole transformer block is the coarser level of region.
+Any part of the graph that matches no pattern is simply left unchanged. The tool therefore runs on every valid ONNX model. It just finds fewer regions in unusual graphs. Each region gets a stable ID (`R001`, …) and is listed with its op types, shapes and the name of its main node.
 
-**Activation capture.** For each region, (X_in, Y_out) pairs are computed with ONNX Runtime and kept in memory. One 378×504 image gives 27×36 = 972 patch tokens. Tokens are randomly subsampled to at most **50,000 rows per region** (fixed seed).
+**Activation capture.** For each region, (X_in, Y_out) pairs are computed with ONNX Runtime and kept in memory. One row is one position: a token for `MatMul`/`Gemm` (all leading axes flattened), a spatial position for `Conv` (with the input unfolded into patches where the kernel is larger than 1×1). Rows are randomly subsampled to at most **50,000 per region** (fixed seed).
 
-**Sequential fitting.** X_in always comes from the **current, already-modified** model. Y_out (the branch output) always comes from the **original** model. This way each replacement also corrects drift from earlier replacements.
+**Sequential fitting.** X_in always comes from the **current, already-modified** model. Y_out always comes from the **original** model. This way each replacement also corrects drift from earlier replacements.
 
 **Replacement types** (all fits are linear):
 
-| Type | What it does | How the weights are fitted |
-|---|---|---|
-| Remove | drop an attention or MLP sub-block, or a whole block (branch output = 0) | nothing to fit |
-| MLP width reduction | keep a subset of fc1's hidden units | ridge least squares for fc2 on the GELU outputs of the kept units, target = original branch output |
-| Head reduction | keep a subset of attention heads | ridge least squares for the output projection on the kept heads' outputs, target = original branch output |
-| Low-rank | one linear layer → two thinner ones of rank r | top-r principal directions of the layer's output activations, then ridge least squares |
+| Type | Applies to | What it does | How the weights are fitted |
+|---|---|---|---|
+| Remove | residual branch | branch output = 0, so the `Add` passes T through | nothing to fit |
+| Width reduction | linear pair | keep a subset of the hidden channels between A and B | ridge least squares for B on the kept hidden activations, target = original output of B |
+| Low-rank | linear op | `MatMul`/`Gemm` → two thinner ones of rank r; `Conv` k×k → k×k with r outputs, then 1×1 | top-r principal directions of the op's output activations, then ridge least squares |
 
-**Choosing what to keep.** Hidden units and heads are ranked by importance = norm of their outgoing weights × RMS of their activation. The LLM chooses how many to keep, or a different set with a stated reason.
+**Choosing what to keep.** Hidden channels are ranked by importance = norm of their outgoing weights in B × RMS of their activation. The LLM chooses how many to keep, or a different set with a stated reason.
 
 **Fitting.** Closed-form ridge least squares in `numpy`, with λ = 1e-3 × the mean diagonal of XᵀX.
 
 **Scoring a candidate.**
 1. Local error: relative error of the replacement on Y_out. Cheap, used to filter candidates.
-2. Global error: depth error against the original model (§4.6). Acceptance is based on this.
+2. Global error: output error against the original model (§4.6). Acceptance is based on this.
 3. Savings: parameters and MACs. Reported, not used as a target.
 
 ### 4.4 Transform Library
 
 The LLM can only edit through these deterministic transforms. Each one is a function: (graph, parameters) → new graph.
 
-- `remove_subblock(block, part)`: `part` is `attention`, `mlp` or `block`.
-- `reduce_mlp_width(block, keep_units)`
-- `reduce_heads(block, keep_heads)`
-- `low_rank(linear, rank)`
+- `remove_branch(region)`
+- `reduce_width(region, keep_channels)`
+- `low_rank(region, rank)`
 
 ### 4.5 LLM Harness
 
 Implemented as **Claude Code skills**. Each analysis tool, fit, transform and verification step is a skill the LLM can call. The loop:
 
-- **Observe:** read `report.md`.
+- **Observe:** read `report.md` and `context.md`.
 - **Hypothesize:** pick a region and a replacement, with a stated reason.
 - **Experiment:** run fits, ablations or more analysis as needed.
 - **Verify:** the harness applies the edit and measures the global error. Accept or roll back.
@@ -164,12 +162,12 @@ Implemented as **Claude Code skills**. Each analysis tool, fit, transform and ve
 ### 4.6 Verification
 
 - After each edit: ONNX checker, shape inference, and a test run in ONNX Runtime.
-- **Quality metric during the loop:** AbsRel of the edited model's `predicted_depth` against the **original model's** `predicted_depth`, averaged over all pixels and images. The other outputs (`confidence`, `extrinsics`, `intrinsics`) stay in the graph but are not evaluated in v1.
-- **Calibration data:** the 795 images of the labeled NYUv2 training split, split once **80% search / 20% held-out** (636 / 159) with a fixed seed. The loop only uses the search split.
+- **Quality metric during the loop:** relative error of each evaluated output against the **original model**, ‖y − y_orig‖ / ‖y_orig‖ per sample, averaged over samples. The global error is the largest of these over the evaluated outputs.
+- **Calibration split:** samples are split once **80% search / 20% held-out** with a fixed seed. The loop only uses the search split.
 - **Final check of the combined result:**
-  1. AbsRel against the original model on the held-out split.
-  2. AbsRel against **ground-truth depth** on the NYUv2 test split, for both the original and the optimized model, with the prediction resized to 480×640, Eigen crop, valid depth in (0.001, 10] m, and median scale alignment per image. If the optimized model's AbsRel is lower, it is "a little better".
-- Savings metrics (reported only): parameter count and MACs of MatMul/Gemm/Conv ops, computed from static shapes.
+  1. Global error on the held-out split.
+  2. If `study.json` defines an **evaluation command**, it is run on both the original and the optimized model, and its output is copied into the report. This is how task-specific metrics against ground truth come in (e.g. depth accuracy in the example, §6), without any task-specific code in the tool.
+- Savings metrics (reported only): parameter count and MACs of `MatMul`/`Gemm`/`Conv` ops, computed from static shapes.
 
 ### 4.7 Report (`report.md`)
 
@@ -184,52 +182,70 @@ The report is both the **main output for the developer** and the **working base 
 **Sections:**
 
 1. **Overview:** model, calibration data, setup (tool commit, model hash, calibration-data hash, LLM model), total savings and global error of the combined result.
-2. **Network map:** table of all regions with their potential (removable / approximable / no finding).
+2. **Network map:** table of all regions with their level, op types, shapes, main node name and potential (removable / approximable / no finding).
 3. **Per-region analysis:** the signals from §4.2.
-4. **Findings:** ranked by potential = parameters saved ÷ (AbsRel increase + 0.0001). Each finding has a permanent ID (`F001`, `F002`, …), a status (`proposed`, `verified`, `applied`, `rejected`, or `superseded by <id>`), the region, the replacement, local and global error, savings, confidence, evidence, and the LLM's reasoning. Confidence is *high* if the region's input coverage is ≥ 0.9, *medium* if ≥ 0.5, *low* otherwise. Findings are never deleted, only given a new status.
+4. **Findings:** ranked by potential = parameters saved ÷ (global error increase + 0.0001). Each finding has a permanent ID (`F001`, `F002`, …), a status (`proposed`, `verified`, `applied`, `rejected`, or `superseded by <id>`), the region, the replacement, local and global error, savings, confidence, evidence, and the LLM's reasoning. Confidence is *high* if the region's input coverage is ≥ 0.9, *medium* if ≥ 0.5, *low* otherwise. Findings are never deleted, only given a new status.
 5. **Combined result:** the findings applied together, with the final-check numbers from §4.6.
 6. **Experiment log:** every experiment, including rejected ones, with a one-line reason.
 
-**Versioning.** Each model gets a study directory `studies/<name>/` in this repo, containing `report.md` and `edits.json`. Every LLM iteration ends with a git commit that summarizes what changed. Git history is the version history. The model, the calibration data and the activations are not committed. They are referenced by path and content hash.
+**Versioning.** `report.md`, `edits.json`, `context.md` and `study.json` are committed to git. Every LLM iteration ends with a commit that summarizes what changed. Git history is the version history. The model, the calibration data and the activations are not committed. They are referenced by path and content hash.
 
 **Resuming.** A new session starts by reading `report.md` and continues from there. The report is the LLM's memory across sessions.
 
 ## 5. Acceptance Criteria
 
-- A finding is `verified` if the model, with only this finding applied, has an **AbsRel ≤ 0.5%** against the original on the search split, **and** it saves parameters or MACs.
-- The combined result must have an **AbsRel ≤ 2%** against the original on the held-out split. If it fails, the applied finding with the lowest potential is removed, one at a time, until it passes.
-- The final report states the ground-truth AbsRel on NYUv2 for both the original and the optimized model.
+- A finding is `verified` if the model, with only this finding applied, has a **global error ≤ 0.5%** on the search split, **and** it saves parameters or MACs.
+- The combined result must have a **global error ≤ 2%** on the held-out split. If it fails, the applied finding with the lowest potential is removed, one at a time, until it passes.
 - The developer decides which findings to keep.
 
-## 6. Target Model
+## 6. Example: Depth Anything 3 Small
 
-**Depth Anything 3 Small** (DINOv2 ViT backbone + depth head), using the ready-made ONNX export [`onnx-community/depth-anything-v3-small`](https://huggingface.co/onnx-community/depth-anything-v3-small) (Apache-2.0):
+The first example, used to develop and demonstrate the tool. It lives entirely in `examples/depth_anything_v3/`; nothing in the core depends on it.
 
-- opset 18, fp32, weights in an external data file (~105 MB, ~26M parameters);
-- input `pixel_values` with dynamic shape [batch, views, 3, height, width], fixed to 1×1×3×378×504 by the loader (§4.1);
-- outputs `predicted_depth`, `confidence`, `extrinsics`, `intrinsics`.
+**Model:** the ready-made ONNX export [`onnx-community/depth-anything-v3-small`](https://huggingface.co/onnx-community/depth-anything-v3-small) (Apache-2.0): DINOv2 ViT backbone (12 blocks, width 384, 6 heads, MLP width 1536, LayerScale; RoPE and q/k norms from block 4 on) plus depth head. Opset 18, fp32, ~26M parameters in an external data file. Input `pixel_values` with dynamic shape [batch, views, 3, height, width]. Outputs `predicted_depth`, `confidence`, `extrinsics`, `intrinsics`. The study evaluates only `predicted_depth`.
 
-Calibration and ground truth come from NYUv2 (§4.6). Because of this, v1 findings are validated on indoor scenes only.
+**Data:** labeled NYUv2. The 795 training images are the calibration data, the 654 test images with ground-truth depth are used by the evaluation command. Images are preprocessed exactly like DA3's own input processor (longest side → 504 with area interpolation, each side rounded to a multiple of 14, ImageNet mean/std), so 640×480 becomes 504×378. Because the data is indoor-only, findings are validated on indoor scenes only.
 
-## 7. Risks
+**Files:**
 
-- Overfitting to the calibration set → small regions, ridge fits, held-out split, ground-truth check on a separate split.
-- Indoor-only calibration data → findings may not hold outdoors. The report states this.
-- The dynamic-shape export may not fully simplify, or may behave differently at a fixed shape → the loader checks that the simplified model gives the same outputs as the original on a few calibration images.
-- The preprocessing (resolution, mean/std) must match what DA3 expects → `scripts/download_nyu.py` reproduces DA3's own input processor, and `scripts/check_example.py` compares predicted depth with ground truth before any optimization.
-- Finding transformer blocks reliably in the ONNX graph → match on the node-name prefixes, tested against the known count of 12 blocks.
+| File | Purpose |
+|---|---|
+| `download_model.py` | downloads the ONNX model into `models/` and records the exact Hugging Face commit |
+| `download_nyu.py` | downloads NYUv2 (~3 GB, resumable) and writes `data/calibration/pixel_values.npy`, `data/test/pixel_values.npy`, `data/test/depth.npy` |
+| `evaluate.py` | the study's evaluation command: AbsRel and δ1 against NYUv2 ground truth (prediction resized to 480×640, Eigen crop, depth in (0.001, 10] m, median scale alignment). Run once on the original model to confirm the setup |
+| `study/` | the study directory: `study.json`, `context.md`, `report.md`, `edits.json` |
+
+`models/` and `data/` are gitignored.
+
+## 7. Repository Layout
+
+```
+src/llm_assisted_pruning/   core tool: loader, regions, analysis, fitting, transforms, verification, report
+.claude/skills/             Claude Code skills of the harness
+tests/                      unit tests on small ONNX graphs generated in code
+examples/<name>/            one directory per example: scripts, study/, gitignored models/ and data/
+design_doc/                 this document
+```
+
+**Rule:** nothing outside `examples/` may contain model-specific code. Region detection and transforms are tested on small generated graphs (an MLP, a residual MLP, a small residual CNN) so that their generality does not depend on any example.
+
+## 8. Risks
+
+- Overfitting to the calibration set → small regions, ridge fits, held-out split, optional ground-truth evaluation on separate data.
+- Region patterns miss common structures in some architectures → those parts stay unchanged. The network map shows how much of the model is covered by regions.
+- A dynamic-shape export does not fully simplify, or behaves differently at a fixed shape → the loader compares outputs before and after simplification.
 - The LLM makes invalid edits → it can only use the transform library, and every edit is validated and can be rolled back.
 
-## 8. Tech Stack
+## 9. Tech Stack
 
-Python 3.13, managed with **uv** (always: `uv sync` to set up, `uv run` to run, `uv add` for dependencies; `pyproject.toml` + `uv.lock` are committed). Core packages: `onnx`, `onnxruntime`, `onnxsim`, `numpy`. Example scripts additionally use `huggingface_hub`, `h5py` and `scipy` (the NYUv2 `.mat` files) and `Pillow`. Claude Code skills for the harness.
+Python 3.13, managed with **uv** (always: `uv sync` to set up, `uv run` to run, `uv add` for dependencies; `pyproject.toml` + `uv.lock` are committed). Core packages: `onnx`, `onnxruntime`, `onnxsim`, `numpy`. The DA3 example additionally uses `huggingface_hub`, `h5py`, `scipy` and `Pillow`. Claude Code skills for the harness.
 
-## 9. Later (out of scope for v1)
+## 10. Later (out of scope for v1)
 
-- **Image restoration networks** (e.g. NAFNet) as a second target.
-- Regions in the depth head.
-- Multi-view input and the camera/ray outputs of DA3.
-- Diverse (outdoor) calibration data.
+- **Image restoration networks** (e.g. NAFNet) as a second example.
+- Attention-head reduction (needs reliable detection of attention patterns).
+- Control-flow ops (`If`, `Loop`): their subgraphs are left unchanged in v1.
+- Diverse (outdoor) calibration data for the DA3 example.
 - Weighting the local error by how sensitive the rest of the network is to it.
 - More replacement types: op substitution, nonlinear fits.
 - A classical rule-based baseline to measure what the LLM adds.

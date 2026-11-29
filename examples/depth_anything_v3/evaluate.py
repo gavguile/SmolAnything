@@ -1,9 +1,12 @@
-"""Sanity-check the example setup: run DA3-Small on NYUv2 test images and compare with ground truth.
+"""Evaluate a DA3-Small ONNX model (original or optimized) against NYUv2 ground-truth depth.
 
 Usage:
-    uv run scripts/check_example.py [--model models/da3-small/onnx/model.onnx] [--data data/nyu] [-n 50]
+    uv run examples/depth_anything_v3/evaluate.py [--model PATH] [--data DIR] [-n 50]
 
-Evaluation protocol (same as in the design doc):
+Defaults: the downloaded original model and data/ next to this script.
+Run it on the original model first to confirm the example setup works.
+
+Evaluation protocol:
     - prediction resized to 480x640 (bilinear)
     - Eigen crop [45:471, 41:601], valid depth in (1e-3, 10] m
     - median scale alignment per image
@@ -20,6 +23,7 @@ import numpy as np
 import onnxruntime as ort
 from PIL import Image
 
+HERE = Path(__file__).resolve().parent
 EIGEN_CROP = (slice(45, 471), slice(41, 601))
 MIN_DEPTH, MAX_DEPTH = 1e-3, 10.0
 
@@ -39,13 +43,13 @@ def evaluate(pred: np.ndarray, gt: np.ndarray) -> tuple[float, float]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--model", type=Path, default=Path("models/da3-small/onnx/model.onnx"))
-    parser.add_argument("--data", type=Path, default=Path("data/nyu"))
+    parser.add_argument("--model", type=Path, default=HERE / "models" / "onnx" / "model.onnx")
+    parser.add_argument("--data", type=Path, default=HERE / "data")
     parser.add_argument("-n", type=int, default=50, help="number of test images (0 = all 654)")
     args = parser.parse_args()
 
-    x = np.load(args.data / "gt_pixel_values.npy", mmap_mode="r")
-    gt = np.load(args.data / "gt_depth.npy", mmap_mode="r")
+    x = np.load(args.data / "test" / "pixel_values.npy", mmap_mode="r")
+    gt = np.load(args.data / "test" / "depth.npy", mmap_mode="r")
     n = len(x) if args.n == 0 else min(args.n, len(x))
 
     session = ort.InferenceSession(str(args.model), providers=["CPUExecutionProvider"])

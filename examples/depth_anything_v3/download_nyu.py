@@ -1,17 +1,21 @@
 """Download labeled NYUv2 and convert it to .npy files for the DA3-Small example.
 
 Usage:
-    uv run scripts/download_nyu.py [--out data/nyu] [--delete-raw]
+    uv run examples/depth_anything_v3/download_nyu.py [--out DIR] [--delete-raw]
+
+Default output directory: data/ next to this script.
 
 Downloads (resumable, ~3 GB):
     nyu_depth_v2_labeled.mat   1449 RGB-D images (640x480)
     splits.mat                 official train (795) / test (654) split
 
 Writes to <out>/:
-    pixel_values.npy      (795, 1, 3, 378, 504) float32   train split, calibration data
-    gt_pixel_values.npy   (654, 1, 3, 378, 504) float32   test split, model input
-    gt_depth.npy          (654, 480, 640)       float32   test split, ground-truth depth in metres
-    meta.json             sources, preprocessing and split indices
+    calibration/pixel_values.npy  (795, 1, 3, 378, 504) float32   train split, calibration data
+    test/pixel_values.npy         (654, 1, 3, 378, 504) float32   test split, model input
+    test/depth.npy                (654, 480, 640)       float32   test split, ground-truth depth in metres
+    meta.json                     sources, preprocessing and split indices
+
+calibration/ follows the generic calibration layout of the tool: one <input_name>.npy per model input.
 
 Preprocessing follows DA3's own input processor (upper_bound_resize, process_res=504):
 resize the longest side to 504 with area interpolation, round each side to a multiple
@@ -29,6 +33,7 @@ import numpy as np
 import scipy.io
 from PIL import Image
 
+HERE = Path(__file__).resolve().parent
 BASE = "http://horatio.cs.nyu.edu/mit/silberman"
 SOURCES = {
     "nyu_depth_v2_labeled.mat": f"{BASE}/nyu_depth_v2/nyu_depth_v2_labeled.mat",
@@ -87,12 +92,14 @@ def preprocess(rgb: np.ndarray, size: tuple[int, int]) -> np.ndarray:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--out", type=Path, default=Path("data/nyu"))
+    parser.add_argument("--out", type=Path, default=HERE / "data")
     parser.add_argument("--delete-raw", action="store_true", help="delete the downloaded .mat files afterwards")
     args = parser.parse_args()
 
     raw = args.out / "raw"
     raw.mkdir(parents=True, exist_ok=True)
+    (args.out / "calibration").mkdir(exist_ok=True)
+    (args.out / "test").mkdir(exist_ok=True)
     for name, url in SOURCES.items():
         download(url, raw / name)
 
@@ -118,14 +125,14 @@ def main() -> None:
             out.flush()
             print(f"wrote {name} {out.shape}")
 
-        write_inputs("pixel_values.npy", train)
-        write_inputs("gt_pixel_values.npy", test)
+        write_inputs("calibration/pixel_values.npy", train)
+        write_inputs("test/pixel_values.npy", test)
 
-        gt = np.lib.format.open_memmap(args.out / "gt_depth.npy", mode="w+", dtype=np.float32, shape=(len(test), h, w))
+        gt = np.lib.format.open_memmap(args.out / "test" / "depth.npy", mode="w+", dtype=np.float32, shape=(len(test), h, w))
         for k, i in enumerate(test):
             gt[k] = depths[i].T
         gt.flush()
-        print(f"wrote gt_depth.npy {gt.shape}")
+        print(f"wrote test/depth.npy {gt.shape}")
 
     meta = {
         "sources": SOURCES,

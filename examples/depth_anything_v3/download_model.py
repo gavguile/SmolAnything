@@ -1,7 +1,9 @@
 """Download the Depth Anything 3 Small ONNX model from Hugging Face.
 
 Usage:
-    uv run scripts/download_model.py [--out models/da3-small] [--revision main]
+    uv run examples/depth_anything_v3/download_model.py [--out DIR] [--revision main]
+
+Default output directory: models/ next to this script.
 
 Result:
     <out>/onnx/model.onnx        graph
@@ -16,13 +18,14 @@ from pathlib import Path
 
 from huggingface_hub import HfApi, snapshot_download
 
+HERE = Path(__file__).resolve().parent
 REPO_ID = "onnx-community/depth-anything-v3-small"
 FILES = ["onnx/model.onnx", "onnx/model.onnx_data", "config.json"]
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--out", type=Path, default=Path("models/da3-small"))
+    parser.add_argument("--out", type=Path, default=HERE / "models")
     parser.add_argument("--revision", default="main", help="branch, tag or commit hash")
     args = parser.parse_args()
 
