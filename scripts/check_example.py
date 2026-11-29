@@ -1,0 +1,68 @@
+"""Sanity-check the example setup: run DA3-Small on NYUv2 test images and compare with ground truth.
+
+Usage:
+    uv run scripts/check_example.py [--model models/da3-small/onnx/model.onnx] [--data data/nyu] [-n 50]
+
+Evaluation protocol (same as in the design doc):
+    - prediction resized to 480x640 (bilinear)
+    - Eigen crop [45:471, 41:601], valid depth in (1e-3, 10] m
+    - median scale alignment per image
+    - AbsRel = mean(|pred - gt| / gt), delta1 = fraction with max(pred/gt, gt/pred) < 1.25
+
+If preprocessing is right, AbsRel should be clearly below 0.15 and delta1 clearly above 0.8.
+"""
+
+import argparse
+import time
+from pathlib import Path
+
+import numpy as np
+import onnxruntime as ort
+from PIL import Image
+
+EIGEN_CROP = (slice(45, 471), slice(41, 601))
+MIN_DEPTH, MAX_DEPTH = 1e-3, 10.0
+
+
+def evaluate(pred: np.ndarray, gt: np.ndarray) -> tuple[float, float]:
+    """pred: model-resolution depth, gt: 480x640 depth. Returns (AbsRel, delta1) for one image."""
+    h, w = gt.shape
+    pred = np.asarray(Image.fromarray(pred).resize((w, h), Image.Resampling.BILINEAR))
+    pred, gt = pred[EIGEN_CROP], gt[EIGEN_CROP]
+    valid = (gt > MIN_DEPTH) & (gt <= MAX_DEPTH)
+    pred, gt = pred[valid], gt[valid]
+    pred = pred * (np.median(gt) / np.median(pred))
+    abs_rel = float(np.mean(np.abs(pred - gt) / gt))
+    delta1 = float(np.mean(np.maximum(pred / gt, gt / pred) < 1.25))
+    return abs_rel, delta1
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--model", type=Path, default=Path("models/da3-small/onnx/model.onnx"))
+    parser.add_argument("--data", type=Path, default=Path("data/nyu"))
+    parser.add_argument("-n", type=int, default=50, help="number of test images (0 = all 654)")
+    args = parser.parse_args()
+
+    x = np.load(args.data / "gt_pixel_values.npy", mmap_mode="r")
+    gt = np.load(args.data / "gt_depth.npy", mmap_mode="r")
+    n = len(x) if args.n == 0 else min(args.n, len(x))
+
+    session = ort.InferenceSession(str(args.model), providers=["CPUExecutionProvider"])
+    scores = []
+    start = time.time()
+    for i in range(n):
+        depth = session.run(["predicted_depth"], {"pixel_values": np.ascontiguousarray(x[i : i + 1])})[0]
+        scores.append(evaluate(depth[0, 0], np.asarray(gt[i])))
+    abs_rel, delta1 = np.mean(scores, axis=0)
+
+    print(f"{n} images in {time.time() - start:.1f}s")
+    print(f"AbsRel  {abs_rel:.4f}")
+    print(f"delta1  {delta1:.4f}")
+    if abs_rel > 0.15 or delta1 < 0.8:
+        raise SystemExit("Results look wrong: check preprocessing and that predicted_depth is depth (not disparity).")
+    print("OK")
+
+
+if __name__ == "__main__":
+    main()

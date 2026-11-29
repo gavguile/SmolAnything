@@ -21,3 +21,11 @@ uv sync
 ```
 
 Run everything with `uv run ...`, and add dependencies with `uv add ...`.
+
+## Example: Depth Anything 3 Small on NYUv2
+
+```sh
+uv run scripts/download_model.py   # ONNX model from Hugging Face -> models/da3-small/
+uv run scripts/download_nyu.py     # NYUv2 (~3 GB download) -> data/nyu/*.npy
+uv run scripts/check_example.py    # sanity check: original model vs. ground truth
+```
