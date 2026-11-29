@@ -7,16 +7,16 @@
 - **Calibration:** `examples/depth_anything_v3/data/calibration`, 795 samples → search 636 / held-out 159 / quick 64 (sha256 `58a3cef21ef1`)
 - **Evaluated outputs:** `predicted_depth`
 - **Base model:** onnxsim (constant folding), 24 scale/BatchNorm ops folded, 2607 → 1025 nodes, max output difference 3.174e-06
-- **Execution:** GPU (CUDA) · **Tool:** lap 0.1.0 (commit 600730c)
+- **Execution:** GPU (CUDA) · **Tool:** lap 0.1.0 (commit 3cc41a6)
 - **Limits:** error increase per finding ≤ 1% (search split); combined ≤ 3% (held-out split). Global error = mean relative L2 error of the evaluated outputs against the original model, max over outputs.
-- **Applied edits:** 10
+- **Applied edits:** 17
 - **Not evaluated:** outputs `confidence`, `extrinsics`, `intrinsics`. 1.19M parameters (4.61%) only serve these outputs; regions there are marked `not evaluated` and cannot be edited. `prune_unevaluated_outputs: true` in study.json makes `lap finalize` export only the evaluated outputs (enabled).
 
 |  | Base | Current | Saved |
 |---|---|---|---|
-| Parameters | 25.8M | 20.9M | 4.85M (18.8%) |
-| MACs | 37.4G | 33.7G | 3.69G (9.88%) |
-| Global error, search split | 0 | 0.41% |  |
+| Parameters | 25.8M | 19.7M | 6.06M (23.5%) |
+| MACs | 37.6G | 32.8G | 4.83G (12.8%) |
+| Global error, search split | 0 | 0.611% |  |
 <!-- lap:end 1 -->
 
 ## 2. Network map
@@ -32,10 +32,10 @@ Replacements: `remove` (branch), `width=<k>` or `width=@<file>` (pair), `rank=<r
 | R002 | linear | `/backbone/blocks.0/attn/qkv/MatMul` | MatMul+Add | 444k | edited (E007) |
 | R003 | linear | `/backbone/blocks.0/attn/proj/MatMul` | MatMul+Add | 148k | available |
 | R004 | branch | `/backbone/blocks.0/attn/qkv/MatMul` | 18 nodes, 2 linear | 591k | unavailable (E007) |
-| R005 | linear | `/backbone/blocks.0/mlp/fc1/MatMul` | MatMul+Add | 591k | available |
-| R006 | linear | `/backbone/blocks.0/mlp/fc2/MatMul` | MatMul+Add | 590k | available |
-| R007 | pair | `/backbone/blocks.0/mlp/fc1/MatMul` | MatMul → elementwise → MatMul | 1.18M | available |
-| R008 | branch | `/backbone/blocks.0/mlp/fc1/MatMul` | 10 nodes, 2 linear | 1.18M | available |
+| R005 | linear | `/backbone/blocks.0/mlp/fc1/MatMul` | MatMul+Add | 591k | unavailable (E013) |
+| R006 | linear | `/backbone/blocks.0/mlp/fc2/MatMul` | MatMul+Add | 590k | unavailable (E013) |
+| R007 | pair | `/backbone/blocks.0/mlp/fc1/MatMul` | MatMul → elementwise → MatMul | 1.18M | edited (E013) |
+| R008 | branch | `/backbone/blocks.0/mlp/fc1/MatMul` | 10 nodes, 2 linear | 1.18M | unavailable (E013) |
 | R009 | linear | `/backbone/blocks.1/attn/qkv/MatMul` | MatMul+Add | 444k | available |
 | R010 | linear | `/backbone/blocks.1/attn/proj/MatMul` | MatMul+Add | 148k | available |
 | R011 | branch | `/backbone/blocks.1/attn/qkv/MatMul` | 18 nodes, 2 linear | 591k | available |
@@ -80,17 +80,17 @@ Replacements: `remove` (branch), `width=<k>` or `width=@<file>` (pair), `rank=<r
 | R050 | linear | `/head/refinenet1/resConfUnit1/conv2/Conv` | Conv | 36.9k | available |
 | R051 | pair | `/head/refinenet1/resConfUnit1/conv1/Conv` | Conv → elementwise → Conv | 73.9k | available |
 | R052 | branch | `/head/refinenet1/resConfUnit1/conv1/Conv` | 4 nodes, 2 linear | 73.9k | available |
-| R053 | linear | `/backbone/blocks.6/mlp/fc1/MatMul` | MatMul+Add | 591k | available |
-| R054 | linear | `/backbone/blocks.6/mlp/fc2/MatMul` | MatMul+Add | 590k | available |
-| R055 | pair | `/backbone/blocks.6/mlp/fc1/MatMul` | MatMul → elementwise → MatMul | 1.18M | available |
-| R056 | branch | `/backbone/blocks.6/mlp/fc1/MatMul` | 10 nodes, 2 linear | 1.18M | available |
+| R053 | linear | `/backbone/blocks.6/mlp/fc1/MatMul` | MatMul+Add | 591k | unavailable (E017) |
+| R054 | linear | `/backbone/blocks.6/mlp/fc2/MatMul` | MatMul+Add | 590k | unavailable (E017) |
+| R055 | pair | `/backbone/blocks.6/mlp/fc1/MatMul` | MatMul → elementwise → MatMul | 1.18M | edited (E017) |
+| R056 | branch | `/backbone/blocks.6/mlp/fc1/MatMul` | 10 nodes, 2 linear | 1.18M | unavailable (E017) |
 | R057 | linear | `/backbone/blocks.7/attn/qkv/MatMul` | MatMul+Add | 444k | available |
 | R058 | linear | `/backbone/blocks.7/attn/proj/MatMul` | MatMul+Add | 148k | available |
 | R059 | branch | `/backbone/blocks.7/attn/qkv/MatMul` | 54 nodes, 2 linear | 591k | available |
-| R060 | linear | `/backbone/blocks.7/mlp/fc1/MatMul` | MatMul+Add | 591k | available |
-| R061 | linear | `/backbone/blocks.7/mlp/fc2/MatMul` | MatMul+Add | 590k | available |
-| R062 | pair | `/backbone/blocks.7/mlp/fc1/MatMul` | MatMul → elementwise → MatMul | 1.18M | available |
-| R063 | branch | `/backbone/blocks.7/mlp/fc1/MatMul` | 10 nodes, 2 linear | 1.18M | available |
+| R060 | linear | `/backbone/blocks.7/mlp/fc1/MatMul` | MatMul+Add | 591k | unavailable (E016) |
+| R061 | linear | `/backbone/blocks.7/mlp/fc2/MatMul` | MatMul+Add | 590k | unavailable (E016) |
+| R062 | pair | `/backbone/blocks.7/mlp/fc1/MatMul` | MatMul → elementwise → MatMul | 1.18M | edited (E016) |
+| R063 | branch | `/backbone/blocks.7/mlp/fc1/MatMul` | 10 nodes, 2 linear | 1.18M | unavailable (E016) |
 | R064 | linear | `/backbone/blocks.8/attn/qkv/MatMul` | MatMul+Add | 444k | available |
 | R065 | linear | `/head/projects.1/Conv` | Conv | 73.8k | available |
 | R066 | linear | `/head/layer2_rn/Conv` | Conv | 55.3k | available |
@@ -100,10 +100,10 @@ Replacements: `remove` (branch), `width=<k>` or `width=@<file>` (pair), `rank=<r
 | R070 | branch | `/head/refinenet2/resConfUnit1/conv1/Conv` | 4 nodes, 2 linear | 73.9k | available |
 | R071 | linear | `/backbone/blocks.8/attn/proj/MatMul` | MatMul+Add | 148k | available |
 | R072 | branch | `/backbone/blocks.8/attn/qkv/MatMul` | 54 nodes, 2 linear | 591k | available |
-| R073 | linear | `/backbone/blocks.8/mlp/fc1/MatMul` | MatMul+Add | 591k | available |
-| R074 | linear | `/backbone/blocks.8/mlp/fc2/MatMul` | MatMul+Add | 590k | available |
-| R075 | pair | `/backbone/blocks.8/mlp/fc1/MatMul` | MatMul → elementwise → MatMul | 1.18M | available |
-| R076 | branch | `/backbone/blocks.8/mlp/fc1/MatMul` | 10 nodes, 2 linear | 1.18M | available |
+| R073 | linear | `/backbone/blocks.8/mlp/fc1/MatMul` | MatMul+Add | 591k | unavailable (E011) |
+| R074 | linear | `/backbone/blocks.8/mlp/fc2/MatMul` | MatMul+Add | 590k | unavailable (E011) |
+| R075 | pair | `/backbone/blocks.8/mlp/fc1/MatMul` | MatMul → elementwise → MatMul | 1.18M | edited (E011) |
+| R076 | branch | `/backbone/blocks.8/mlp/fc1/MatMul` | 10 nodes, 2 linear | 1.18M | unavailable (E011) |
 | R077 | linear | `/backbone/blocks.9/attn/qkv/MatMul` | MatMul+Add | 444k | available |
 | R078 | linear | `/backbone/blocks.9/attn/proj/MatMul` | MatMul+Add | 148k | available |
 | R079 | branch | `/backbone/blocks.9/attn/qkv/MatMul` | 54 nodes, 2 linear | 591k | available |
@@ -112,7 +112,7 @@ Replacements: `remove` (branch), `width=<k>` or `width=@<file>` (pair), `rank=<r
 | R082 | pair | `/backbone/blocks.9/mlp/fc1/MatMul` | MatMul → elementwise → MatMul | 1.18M | edited (E005) |
 | R083 | branch | `/backbone/blocks.9/mlp/fc1/MatMul` | 10 nodes, 2 linear | 1.18M | unavailable (E005) |
 | R084 | linear | `/backbone/blocks.10/attn/qkv/MatMul` | MatMul+Add | 444k | edited (E006) |
-| R085 | linear | `/head/projects.2/Conv` | Conv | 148k | available |
+| R085 | linear | `/head/projects.2/Conv` | Conv | 148k | edited (E014) |
 | R086 | linear | `/backbone/blocks.10/attn/proj/MatMul` | MatMul+Add | 148k | edited (E008) |
 | R087 | branch | `/backbone/blocks.10/attn/qkv/MatMul` | 54 nodes, 2 linear | 591k | unavailable (E006) |
 | R088 | linear | `/backbone/blocks.10/mlp/fc1/MatMul` | MatMul+Add | 591k | unavailable (E003) |
@@ -136,12 +136,12 @@ Replacements: `remove` (branch), `width=<k>` or `width=@<file>` (pair), `rank=<r
 | R106 | linear | `/head/resize_layers.3/Conv` | Conv | 1.33M | unavailable (E001) |
 | R107 | linear | `/head/layer4_rn/Conv` | Conv | 221k | unavailable (E001) |
 | R108 | pair | `/head/resize_layers.3/Conv` | Conv → Conv | 1.55M | edited (E001) |
-| R109 | linear | `/head/refinenet4/resConfUnit2/conv1/Conv` | Conv | 36.9k | available |
-| R110 | linear | `/head/refinenet4/resConfUnit2/conv2/Conv` | Conv | 36.9k | available |
-| R111 | pair | `/head/refinenet4/resConfUnit2/conv1/Conv` | Conv → elementwise → Conv | 73.9k | available |
-| R112 | branch | `/head/refinenet4/resConfUnit2/conv1/Conv` | 4 nodes, 2 linear | 73.9k | available |
+| R109 | linear | `/head/refinenet4/resConfUnit2/conv1/Conv` | Conv | 36.9k | unavailable (E012) |
+| R110 | linear | `/head/refinenet4/resConfUnit2/conv2/Conv` | Conv | 36.9k | unavailable (E012) |
+| R111 | pair | `/head/refinenet4/resConfUnit2/conv1/Conv` | Conv → elementwise → Conv | 73.9k | edited (E012) |
+| R112 | branch | `/head/refinenet4/resConfUnit2/conv1/Conv` | 4 nodes, 2 linear | 73.9k | unavailable (E012) |
 | R113 | linear | `/head/refinenet4/out_conv/Conv` | Conv | 4.16k | available |
-| R114 | linear | `/head/layer3_rn/Conv` | Conv | 111k | available |
+| R114 | linear | `/head/layer3_rn/Conv` | Conv | 111k | edited (E015) |
 | R115 | linear | `/head/refinenet3/resConfUnit1/conv1/Conv` | Conv | 36.9k | available |
 | R116 | linear | `/head/refinenet3/resConfUnit1/conv2/Conv` | Conv | 36.9k | available |
 | R117 | pair | `/head/refinenet3/resConfUnit1/conv1/Conv` | Conv → elementwise → Conv | 73.9k | available |
@@ -349,7 +349,7 @@ Template:
 
 ### Summary (session 1, in progress)
 
-The depth head and the last three backbone blocks carry most of the redundancy. Ten edits remove 18.8% of the parameters and 9.9% of the MACs at 0.41% global error. Early and middle backbone MLPs are not redundant (halving one costs 1.6-2.8% global error), and removing any backbone branch is far too expensive (ablation errors 4-81%).
+The depth head and the last backbone blocks carry most of the redundancy. Seventeen edits remove 23.5% of the parameters and 12.8% of the MACs at 0.61% global error, with unchanged NYUv2 accuracy. Early and middle backbone MLPs are not redundant (halving one costs 1.6-2.8% global error), and removing any backbone branch is far too expensive (ablation errors 4-81%).
 
 ### F001: The deepest DPT projection pair is a 384-wide linear bottleneck that only needs ~32 channels
 - Status: applied (E001)
@@ -431,6 +431,64 @@ The depth head and the last three backbone blocks carry most of the redundancy. 
 - Evidence: ladder (quick): 48/96/144 → 0.58/0.24/0.14%.
 - Reasoning: the most expensive of the late-block edits so far; still 2.5M parameters per 1% error, above the remaining candidates' typical ratio at the time.
 
+### F011: Block 8's MLP tolerates a one-third cut
+- Status: applied (E011)
+- Region: R075 (`/backbone/blocks.8/mlp`), replacement: width=1024
+- Local error: 0.028 · Error increase: 0.049% · Saves: 394k parameters (1.5%), 383M MACs
+- Confidence: high
+- Evidence: Gini 0.45, 2 dead channels. Ladder on the edited model (quick): 768/1024 → +0.14/+0.031%.
+- Reasoning: continues the late-block pattern of F002/F003/F005 with diminishing redundancy; 768 would cost 0.11% more for 197k parameters (1.8M per 1%), not worth it yet.
+
+### F012: refinenet4's second residual unit has 16 useful channels
+- Status: applied (E012)
+- Region: R111 (`/head/refinenet4/resConfUnit2`), replacement: width=16 (of 64)
+- Local error: 0.017 · Error increase: 0.004% · Saves: 55k parameters (0.2%), 14M MACs
+- Confidence: medium
+- Evidence: highest Gini of the head pairs (0.73), 8 dead channels, 90% of importance in 25 channels.
+- Reasoning: the coarsest fusion stage after F001 already works on a ~32-channel signal.
+
+### F013: Block 0's MLP can lose a quarter of its width
+- Status: applied (E013)
+- Region: R007 (`/backbone/blocks.0/mlp`), replacement: width=1152
+- Local error: 0.013 · Error increase: 0.062% · Saves: 295k parameters (1.1%), 287M MACs
+- Confidence: low (input coverage 0.38)
+- Evidence: Gini 0.39, the highest of the early blocks. Ladder (quick): 1024/1152/1344 → +0.21/+0.054/+0.011%.
+- Reasoning: the first block sees low-dimensional patch features (see F007); kept conservative because early errors propagate.
+
+### F014: `projects.2` is low-rank
+- Status: applied (E014)
+- Region: R085 (`/head/projects.2/Conv`, 1×1, 384→192), replacement: rank=32
+- Local error: 0.11 · Error increase: 0.025% · Saves: 117k parameters (0.5%), 113M MACs
+- Confidence: medium (input coverage 0.41)
+- Evidence: output rank 53/192. Ladder (quick): 16/32 → +0.15/+0.042%.
+- Reasoning: like F004 for the third DPT branch.
+
+### F015: `layer3_rn` is low-rank
+- Status: applied (E015)
+- Region: R114 (`/head/layer3_rn/Conv`, 3×3, 192→64), replacement: rank=32
+- Local error: 0.027 · Error increase: 0.007% · Saves: 53k parameters (0.2%), 52M MACs
+- Confidence: medium
+- Evidence: output rank 15/64. Ladder (quick): 8/16/32 → +1.04/+0.20/+0.016%.
+- Reasoning: rank 16 matches the output rank but costs 0.2%; 32 is the safe knee.
+
+### F016: Block 7's MLP has slack
+- Status: applied (E016)
+- Region: R062 (`/backbone/blocks.7/mlp`), replacement: width=1344
+- Local error: 0.021 · Error increase: 0.021% · Saves: 148k parameters (0.6%), 143M MACs
+- Confidence: high
+- Evidence: Gini 0.41. Ladder (quick): 1024/1152/1344 → +0.15/+0.091/+0.018%.
+- Reasoning: a small cut at a good marginal ratio; deeper cuts get expensive in the middle of the backbone.
+
+### F017: Block 6's MLP has slack
+- Status: applied (E017)
+- Region: R055 (`/backbone/blocks.6/mlp`), replacement: width=1344
+- Local error: 0.026 · Error increase: 0.033% · Saves: 148k parameters (0.6%), 143M MACs
+- Confidence: high
+- Evidence: ladder (quick): 1152/1344 → +0.19/+0.028%.
+- Reasoning: as F016.
+
+**Checkpoint after F017:** 17 edits, −23.5% parameters, −12.8% MACs, global error 0.61%. NYUv2 test (evaluation command, run manually): AbsRel 0.10711 / δ1 0.88222 vs. original 0.10712 / 0.88207, i.e. no loss.
+
 ## 5. Combined result
 
 <!-- lap:begin 5 -->
@@ -456,3 +514,7 @@ _Not generated yet._
 - Screen R082, R075 width=768..1152 · knee at 1024 · R082 candidate (F005), R075 later
 - Screen R084/R086/R092/R093 ranks · late attention projections low-rank · candidates (F006, F008-F010)
 - Apply F001-F010 (E001-E010) in order of marginal value; all within limits · global error 0.41%, −18.8% parameters, −9.9% MACs
+- Fix in the tool during the session: activation capture and MAC counts no longer depend on complete shape inference (DA3's head stops shape inference after a Resize).
+- Screen R075/R062/R055/R007/R111/R085/R114 on the edited model · all small increases · candidates F011-F017
+- Apply F011-F017 (E011-E017) · global error 0.61%, −23.5% parameters, −12.8% MACs
+- Evaluation command on the current model · AbsRel 0.10711, δ1 0.88222 (original 0.10712, 0.88207) · no accuracy loss; continue

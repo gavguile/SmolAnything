@@ -651,5 +651,60 @@
   "delta1": 0.8820669237135345,
   "params_saved": 387104,
   "local_error": 0.0006517013195808307
+ },
+ "R108 width=192": {
+  "region": "R108",
+  "node": "/head/resize_layers.3/Conv",
+  "spec": "width=192",
+  "global_error": 0.0003000773921072292,
+  "absrel": 0.10712243895408119,
+  "delta_absrel": -8.497421347813949e-07,
+  "delta1": 0.8820633536181421,
+  "params_saved": 774272,
+  "local_error": 0.0021092840910302366
+ },
+ "R111 width=48": {
+  "region": "R111",
+  "node": "/head/refinenet4/resConfUnit2/conv1/Conv",
+  "spec": "width=48",
+  "global_error": 4.868098141775345e-05,
+  "absrel": 0.10712334203508196,
+  "delta_absrel": 5.333886599068194e-08,
+  "delta1": 0.8820685132712686,
+  "params_saved": 18448,
+  "local_error": 0.0008585233029662268
+ },
+ "R111 width=32": {
+  "region": "R111",
+  "node": "/head/refinenet4/resConfUnit2/conv1/Conv",
+  "spec": "width=32",
+  "global_error": 0.00023472551399824794,
+  "absrel": 0.10712456700053145,
+  "delta_absrel": 1.2783043154829254e-06,
+  "delta1": 0.8820645265579196,
+  "params_saved": 36896,
+  "local_error": 0.004704922063981339
+ },
+ "R112 remove": {
+  "region": "R112",
+  "node": "/head/refinenet4/resConfUnit2/conv1/Conv",
+  "spec": "remove",
+  "global_error": 0.014156070411626321,
+  "absrel": 0.10762456770906573,
+  "delta_absrel": 0.0005012790128497563,
+  "delta1": 0.8806110362480691,
+  "params_saved": 73856,
+  "local_error": null
+ },
+ "R117 width=48": {
+  "region": "R117",
+  "node": "/head/refinenet3/resConfUnit1/conv1/Conv",
+  "spec": "width=48",
+  "global_error": 0.001999726215635004,
+  "absrel": 0.10708684404167014,
+  "delta_absrel": -3.644465454583079e-05,
+  "delta1": 0.8821238337261075,
+  "params_saved": 18448,
+  "local_error": 0.055528931286774635
  }
 }
