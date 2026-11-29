@@ -37,9 +37,9 @@ Notes: the parameter reduction is 23.5% from 17 edits plus 4.6% from dropping th
 
 | Model | Format | Download |
 |---|---|---|
-| Depth Anything 3 Small, optimized (18.5M parameters, depth output only) | ONNX, fp32 | Hugging Face: _TBD, coming soon_ |
+| Depth Anything 3 Small, smol (18.5M parameters, depth output only, fixed 378×504 input) | ONNX, fp32 | [GavGuile/smolanything-depth-anything-3-small](https://huggingface.co/GavGuile/smolanything-depth-anything-3-small) (private for now, public release coming soon) |
 
-The original model is Apache-2.0 licensed; the optimized version will be published under the same license, with credit to the Depth Anything authors.
+The original model is Apache-2.0 licensed; the optimized version is published under the same license, with credit to the Depth Anything authors. The model card describes the required preprocessing and the differences to the original.
 
 ## How it works
 
