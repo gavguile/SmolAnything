@@ -1,7 +1,7 @@
 {
   "name": "smolanything",
   "displayName": "SmolAnything",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Find parts of any ONNX model that can be approximated, simplified or removed, and optimize them with LLM-driven decisions verified on calibration data.",
   "author": {
     "name": "Christopher Dietz"

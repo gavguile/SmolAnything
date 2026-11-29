@@ -1,6 +1,6 @@
 [project]
 name = "smolanything"
-version = "0.2.0"
+version = "0.3.0"
 description = "Find and optimize parts of ONNX models that can be approximated, simplified or removed, with LLM assistance"
 requires-python = ">=3.13"
 license = "MIT"
