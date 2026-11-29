@@ -706,5 +706,170 @@
   "delta1": 0.8821238337261075,
   "params_saved": 18448,
   "local_error": 0.055528931286774635
+ },
+ "R117 width=32": {
+  "region": "R117",
+  "node": "/head/refinenet3/resConfUnit1/conv1/Conv",
+  "spec": "width=32",
+  "global_error": 0.004353238288207323,
+  "absrel": 0.10710893051886777,
+  "delta_absrel": -1.4358177348197665e-05,
+  "delta1": 0.8821803719872767,
+  "params_saved": 36896,
+  "local_error": 0.12077096177797296
+ },
+ "R118 remove": {
+  "region": "R118",
+  "node": "/head/refinenet3/resConfUnit1/conv1/Conv",
+  "spec": "remove",
+  "global_error": 0.036578719958242405,
+  "absrel": 0.11017712041598941,
+  "delta_absrel": 0.003053831719773442,
+  "delta1": 0.8762148194980283,
+  "params_saved": 73856,
+  "local_error": null
+ },
+ "R121 width=48": {
+  "region": "R121",
+  "node": "/head/refinenet3/resConfUnit2/conv1/Conv",
+  "spec": "width=48",
+  "global_error": 0.0010437593988373258,
+  "absrel": 0.10712186928371406,
+  "delta_absrel": -1.4194125019101334e-06,
+  "delta1": 0.8820603283308407,
+  "params_saved": 18448,
+  "local_error": 0.043896542283676565
+ },
+ "R121 width=32": {
+  "region": "R121",
+  "node": "/head/refinenet3/resConfUnit2/conv1/Conv",
+  "spec": "width=32",
+  "global_error": 0.00271540775989294,
+  "absrel": 0.10718442007489161,
+  "delta_absrel": 6.113137867563845e-05,
+  "delta1": 0.8819463032014722,
+  "params_saved": 36896,
+  "local_error": 0.11702201446148472
+ },
+ "R122 remove": {
+  "region": "R122",
+  "node": "/head/refinenet3/resConfUnit2/conv1/Conv",
+  "spec": "remove",
+  "global_error": 0.02371444342465512,
+  "absrel": 0.10776231577192698,
+  "delta_absrel": 0.0006390270757110073,
+  "delta1": 0.8809608607301295,
+  "params_saved": 73856,
+  "local_error": null
+ },
+ "R126 width=48": {
+  "region": "R126",
+  "node": "/head/refinenet2/resConfUnit2/conv1/Conv",
+  "spec": "width=48",
+  "global_error": 0.0022482441828969614,
+  "absrel": 0.10711295535326551,
+  "delta_absrel": -1.0333342950460955e-05,
+  "delta1": 0.8820968497016762,
+  "params_saved": 18448,
+  "local_error": 0.07050861816783563
+ },
+ "R126 width=32": {
+  "region": "R126",
+  "node": "/head/refinenet2/resConfUnit2/conv1/Conv",
+  "spec": "width=32",
+  "global_error": 0.005966171236267847,
+  "absrel": 0.1072493534056692,
+  "delta_absrel": 0.00012606470945322745,
+  "delta1": 0.8820058923879668,
+  "params_saved": 36896,
+  "local_error": 0.16355204311184648
+ },
+ "R127 remove": {
+  "region": "R127",
+  "node": "/head/refinenet2/resConfUnit2/conv1/Conv",
+  "spec": "remove",
+  "global_error": 0.03492910408938772,
+  "absrel": 0.10944423909991159,
+  "delta_absrel": 0.0023209504036956208,
+  "delta1": 0.8772620047502144,
+  "params_saved": 73856,
+  "local_error": null
+ },
+ "R131 width=48": {
+  "region": "R131",
+  "node": "/head/refinenet1/resConfUnit2/conv1/Conv",
+  "spec": "width=48",
+  "global_error": 0.004339460858751523,
+  "absrel": 0.10712006778686965,
+  "delta_absrel": -3.22090934631869e-06,
+  "delta1": 0.8821183664166449,
+  "params_saved": 18448,
+  "local_error": 0.07110049243290907
+ },
+ "R131 width=32": {
+  "region": "R131",
+  "node": "/head/refinenet1/resConfUnit2/conv1/Conv",
+  "spec": "width=32",
+  "global_error": 0.00784071647231931,
+  "absrel": 0.1071868291073436,
+  "delta_absrel": 6.354041112763276e-05,
+  "delta1": 0.8819982586651404,
+  "params_saved": 36896,
+  "local_error": 0.1326561656041095
+ },
+ "R132 remove": {
+  "region": "R132",
+  "node": "/head/refinenet1/resConfUnit2/conv1/Conv",
+  "spec": "remove",
+  "global_error": 0.14566685113961728,
+  "absrel": 0.14515873852160271,
+  "delta_absrel": 0.038035449825386744,
+  "delta1": 0.7873979093726481,
+  "params_saved": 73856,
+  "local_error": null
+ },
+ "R135 width=48": {
+  "region": "R135",
+  "node": "/head/refinenet1/out_conv/Conv",
+  "spec": "width=48",
+  "global_error": 0.001797649979535171,
+  "absrel": 0.10710963226615562,
+  "delta_absrel": -1.3656430060349223e-05,
+  "delta1": 0.8821025221153627,
+  "params_saved": 5648,
+  "local_error": 0.024418667190414307
+ },
+ "R135 width=32": {
+  "region": "R135",
+  "node": "/head/refinenet1/out_conv/Conv",
+  "spec": "width=32",
+  "global_error": 0.00727127816508934,
+  "absrel": 0.10730495588107758,
+  "delta_absrel": 0.0001816671848616086,
+  "delta1": 0.8820095842639932,
+  "params_saved": 11296,
+  "local_error": 0.06646687180902718
+ },
+ "R138 width=24": {
+  "region": "R138",
+  "node": "/head/output_conv2/output_conv2.0/Conv",
+  "spec": "width=24",
+  "global_error": 0.013152886165768377,
+  "absrel": 0.10805852767877532,
+  "delta_absrel": 0.0009352389825593443,
+  "delta1": 0.8808926251187045,
+  "params_saved": 2328,
+  "local_error": 0.011166306561012298
+ },
+ "R138 width=16": {
+  "region": "R138",
+  "node": "/head/output_conv2/output_conv2.0/Conv",
+  "spec": "width=16",
+  "global_error": 0.022115947428981583,
+  "absrel": 0.10861990652944244,
+  "delta_absrel": 0.0014966178332264657,
+  "delta1": 0.8799922496241469,
+  "params_saved": 4656,
+  "local_error": 0.025002652934064413
  }
 }
