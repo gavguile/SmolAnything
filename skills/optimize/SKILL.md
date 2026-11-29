@@ -40,6 +40,16 @@ Then apply judgement the signals alone don't capture:
 - **Sequential fitting helps you.** Later replacements are fitted against the original model's outputs, so they partly correct errors of earlier edits. After applying edits upstream, candidates downstream may become cheaper; re-screen them.
 - **Use `context.md`.** If the user says a certain output detail matters (e.g. fine edges), be careful with the layers that produce it.
 
+## Spending the error budget
+
+The combined limit is a budget; every applied edit spends part of it. Spend it where it buys the most:
+
+- **Screen widely before applying.** Run size ladders (`lap fit <study> R0xx width=64,128,256,512`) on every plausible region first. A ladder costs about as much as a single size because the activations are captured once.
+- **Allocate by marginal savings.** Between two sizes of the same region, look at the extra parameters saved divided by the extra error. Go smaller in a region while that marginal ratio is better than what other regions offer; stop when it drops below. This equalizes "parameters per unit of error" across regions instead of maximizing it in each one (the "Params per 1% error" column is an average, so it always favors tiny edits).
+- **Don't assume where redundancy is.** In some models the late blocks of a deep backbone matter little for a given head and dataset, in others the early ones do. Measure, then explain what you found in the findings.
+- **Re-measure after applying.** Errors of separate edits roughly add up, but not exactly, and later fits compensate earlier errors. After a few applies, run `lap evaluate` and re-screen the next candidates on top of the new model.
+- **Keep a reserve.** Leave some budget unspent (e.g. 10-20% of the combined limit): the final check is on the held-out split, which is a little noisier.
+
 ## The loop
 
 1. **Pick a candidate** with a stated reason. Add it to section 4 as `proposed` with the next finding ID (`F001`, `F002`, …).

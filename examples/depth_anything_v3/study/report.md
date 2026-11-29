@@ -7,9 +7,10 @@
 - **Calibration:** `examples/depth_anything_v3/data/calibration`, 795 samples → search 636 / held-out 159 / quick 64 (sha256 `58a3cef21ef1`)
 - **Evaluated outputs:** `predicted_depth`
 - **Base model:** onnxsim (constant folding), 24 scale/BatchNorm ops folded, 2607 → 1025 nodes, max output difference 3.174e-06
-- **Execution:** GPU (CUDA) · **Tool:** lap 0.1.0 (commit 546418d)
+- **Execution:** GPU (CUDA) · **Tool:** lap 0.1.0 (commit 7b5f45e)
 - **Limits:** error increase per finding ≤ 0.5% (search split); combined ≤ 2% (held-out split). Global error = mean relative L2 error of the evaluated outputs against the original model, max over outputs.
 - **Applied edits:** 0
+- **Not evaluated:** outputs `confidence`, `extrinsics`, `intrinsics`. 1.19M parameters (4.61%) only serve these outputs; regions there are marked `not evaluated` and cannot be edited. `prune_unevaluated_outputs: true` in study.json makes `lap finalize` export only the evaluated outputs (enabled).
 
 |  | Base | Current | Saved |
 |---|---|---|---|
@@ -125,13 +126,13 @@ Replacements: `remove` (branch), `width=<k>` or `width=@<file>` (pair), `rank=<r
 | R096 | linear | `/backbone/blocks.11/mlp/fc2/MatMul` | MatMul+Add | 590k | available |
 | R097 | pair | `/backbone/blocks.11/mlp/fc1/MatMul` | MatMul → elementwise → MatMul | 1.18M | available |
 | R098 | branch | `/backbone/blocks.11/mlp/fc1/MatMul` | 10 nodes, 2 linear | 1.18M | available |
-| R099 | linear | `/cam_dec/backbone/backbone.0/Gemm` | Gemm | 591k | available |
+| R099 | linear | `/cam_dec/backbone/backbone.0/Gemm` | Gemm | 591k | not evaluated |
 | R100 | linear | `/head/projects.3/Conv` | Conv | 295k | available |
-| R101 | linear | `/cam_dec/backbone/backbone.2/Gemm` | Gemm | 591k | available |
-| R102 | pair | `/cam_dec/backbone/backbone.0/Gemm` | Gemm → elementwise → Gemm | 1.18M | available |
-| R103 | linear | `/cam_dec/fc_t/Gemm` | Gemm | 2.31k | available |
-| R104 | linear | `/cam_dec/fc_qvec/Gemm` | Gemm | 3.08k | available |
-| R105 | linear | `/cam_dec/fc_fov/fc_fov.0/Gemm` | Gemm | 1.54k | available |
+| R101 | linear | `/cam_dec/backbone/backbone.2/Gemm` | Gemm | 591k | not evaluated |
+| R102 | pair | `/cam_dec/backbone/backbone.0/Gemm` | Gemm → elementwise → Gemm | 1.18M | not evaluated |
+| R103 | linear | `/cam_dec/fc_t/Gemm` | Gemm | 2.31k | not evaluated |
+| R104 | linear | `/cam_dec/fc_qvec/Gemm` | Gemm | 3.08k | not evaluated |
+| R105 | linear | `/cam_dec/fc_fov/fc_fov.0/Gemm` | Gemm | 1.54k | not evaluated |
 | R106 | linear | `/head/resize_layers.3/Conv` | Conv | 1.33M | available |
 | R107 | linear | `/head/layer4_rn/Conv` | Conv | 221k | available |
 | R108 | pair | `/head/resize_layers.3/Conv` | Conv → Conv | 1.55M | available |

@@ -22,9 +22,11 @@ from .study import Study, StudyError, dir_hash, file_hash
 
 LOADER_VERSION = 6
 
-# Acceptance limits (design §6). Calibrated on the DA3 example in milestone M3.
-FINDING_LIMIT = 0.005
-COMBINED_LIMIT = 0.02
+# Acceptance limits (design §6), calibrated on the DA3 example (examples/depth_anything_v3/calibrate_limits.py):
+# single edits up to ~1% global error changed NYUv2 AbsRel by at most 0.001; the worst-case slope
+# (~0.0016 AbsRel per 1% global error) puts an AbsRel change of 0.005 at ~3%.
+FINDING_LIMIT = 0.01
+COMBINED_LIMIT = 0.03
 
 
 class WorkspaceError(Exception):
