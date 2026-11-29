@@ -149,7 +149,7 @@ Per region, on the search split of the calibration data:
 
 - **Weights:** norm per output channel of each linear op, singular-value spectrum of each linear op.
 - **Activations:** RMS per hidden channel of each linear pair; norm of each residual branch's output relative to its skip input; input coverage: the number of singular values of X_in needed for 99% of the energy, divided by the input dimension.
-- **Sensitivity:** ablation, i.e. remove a branch or zero a hidden channel and measure the global error (§5.6).
+- **Sensitivity:** ablation of every residual branch: remove it and measure the global error increase on the quick subset (§5.6). Hidden channels are ranked by the importance score from §5.3 instead of being ablated one by one.
 
 Results are written into `report.md` as compact tables. No raw tensors.
 
@@ -162,6 +162,8 @@ Results are written into `report.md` as compact tables. No raw tensors.
 | **Linear op** | `MatMul` or `Gemm` with a constant weight (plus a following `Add` with a constant bias), or `Conv` with constant weights | a projection, a conv layer |
 | **Linear pair** | linear op A → only elementwise ops (activations, scalar-constant arithmetic) → linear op B, where the tensor between them has no other consumers | a transformer MLP (fc1 → GELU → fc2), conv → ReLU → conv |
 | **Residual branch** | an `Add` whose one input is a tensor T and whose other input is computed only from T, by a subgraph with no other outputs | an attention or MLP sub-block, a residual block in a CNN |
+
+Each region can be edited at most once: an edit is rejected if it touches a node that an earlier edit already changed or removed (so removing a branch makes all regions inside it unavailable).
 
 Any part of the graph that matches no pattern is simply left unchanged. The tool therefore runs on every valid ONNX model. It just finds fewer regions in unusual graphs. Each region gets a stable ID (`R001`, …) and is listed with its op types, shapes and the name of its main node.
 
@@ -208,6 +210,7 @@ Implemented as **Claude Code skills** that call the command-line tool `lap` (§2
 | `lap apply <study> <region> <replacement>` | Fit, apply and verify a replacement (§5.6). On success, append it to `edits.json`; otherwise roll back. Prints the global error |
 | `lap evaluate <study>` | Global error of the current model: `--quick` on the quick subset, otherwise on the full search split |
 | `lap finalize <study>` | Final check of the combined result (§5.6), write the optimized model and section 5 of `report.md` |
+| `lap undo <study> <edit>` | Remove an edit and all later edits from `edits.json` and rebuild the current model |
 
 **Skills:**
 
@@ -242,14 +245,14 @@ The report is both the **main output for the developer** and the **working base 
 - Easy for an LLM to read: headings, tables, numbers written out.
 - Compact: summaries and key statistics only.
 - Fixed structure, so the LLM can find and update parts reliably.
-- Analysis tools own sections 2–3. The LLM owns sections 4–6.
+- `lap` owns sections 1, 2, 3 and 5 and writes them only between generated-content markers. The LLM owns sections 4 and 6.
 
 **Sections:**
 
 1. **Overview:** model, calibration data, setup (tool commit, model hash, calibration-data hash, LLM model), total savings and global error of the combined result.
 2. **Network map:** table of all regions with their level, op types, shapes, main node name and potential (removable / approximable / no finding).
 3. **Per-region analysis:** the signals from §5.2.
-4. **Findings:** ranked by potential = parameters saved ÷ (global error increase + 0.0001). Each finding has a permanent ID (`F001`, `F002`, …), a status (`proposed`, `verified`, `applied`, `rejected`, or `superseded by <id>`), the region, the replacement, local and global error, savings, confidence, evidence, and the LLM's reasoning. Confidence is *high* if the region's input coverage is ≥ 0.9, *medium* if ≥ 0.5, *low* otherwise. Findings are never deleted, only given a new status.
+4. **Findings:** ranked by potential = parameters saved ÷ (error increase + 0.0001). A finding's **error increase** is the global error of the current model plus this edit, minus the global error of the current model (edits are applied sequentially). Each finding has a permanent ID (`F001`, `F002`, …), a status (`proposed`, `verified`, `applied`, `rejected`, or `superseded by <id>`), the region, the replacement, local and global error, savings, confidence, evidence, and the LLM's reasoning. Confidence is *high* if the region's input coverage is ≥ 0.9, *medium* if ≥ 0.5, *low* otherwise. Findings are never deleted, only given a new status.
 5. **Combined result:** the findings applied together, with the final-check numbers from §5.6.
 6. **Experiment log:** every experiment, including rejected ones, with a one-line reason.
 
@@ -261,7 +264,7 @@ The report is both the **main output for the developer** and the **working base 
 
 The two limits below are **provisional**. In milestone M3 (§11) they are calibrated once on the DA3 example, by measuring which global error corresponds to which change in ground-truth AbsRel, and then fixed here.
 
-- A finding is `verified` if the model, with only this finding applied, has a **global error ≤ 0.5%** on the search split, **and** it saves parameters or MACs.
+- A finding is `verified` if its **error increase ≤ 0.5%** on the full search split (§5.7), **and** it saves parameters or MACs. It is `applied` once it is in `edits.json`.
 - The combined result must have a **global error ≤ 2%** on the held-out split. If it fails, the applied finding with the lowest potential is removed, one at a time, until it passes.
 - The developer decides which findings to keep.
 
@@ -294,7 +297,7 @@ src/llm_assisted_pruning/   core tool: loader, regions, analysis, fitting, trans
 tests/                      unit tests on small ONNX graphs generated in code, plus release checks
 examples/<name>/            one directory per example: scripts, study/, gitignored models/ and data/
 .github/workflows/          CI: tests and plugin validation
-design_doc/                 this document
+design_doc/                 this document and the implementation plan
 pyproject.toml, uv.lock     Python project; example-only dependencies are in the `examples` dependency group
 ```
 

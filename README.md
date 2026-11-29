@@ -10,7 +10,7 @@ The project combines:
 
 ## Layout
 
-- `design_doc/`: design notes and plans.
+- `design_doc/`: [design document](design_doc/design.md) and [implementation plan](design_doc/implementation_plan.md).
 - `examples/`: model-specific examples (download scripts, data, studies).
 
 ## Install as a Claude Code plugin
