@@ -247,7 +247,8 @@ def quote_path(path) -> str:
 def _run_eval(ws: Workspace, model_path) -> str:
     cmd = ws.study.evaluate_cmd.replace("{model}", quote_path(model_path))
     try:
-        r = subprocess.run(cmd, shell=True, cwd=ws.study.root, capture_output=True, text=True, timeout=EVAL_TIMEOUT)
+        r = subprocess.run(cmd, shell=True, cwd=ws.study.root, capture_output=True, timeout=EVAL_TIMEOUT,
+                           encoding="utf-8", errors="replace", env={**os.environ, "PYTHONUTF8": "1"})
     except subprocess.TimeoutExpired:
         return f"(evaluation command timed out after {EVAL_TIMEOUT}s)"
     text = r.stdout

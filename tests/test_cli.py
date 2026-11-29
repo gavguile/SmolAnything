@@ -112,7 +112,7 @@ def test_finalize_runs_evaluate_command(tmp_path):
     s = tmp_path / "my study"
     main(["init", str(s), "--model", str(path), "--calibration", str(calib)])
     cfg = json.loads((s / "study.json").read_text(encoding="utf-8"))
-    script = "import os, sys; sys.stdout.reconfigure(encoding='utf-8'); print('exists', os.path.isfile(sys.argv[1]), '→ ok')"
+    script = "import os, sys; print('exists', os.path.isfile(sys.argv[1]), '→ ok')"
     cfg["evaluate"] = f"{quote_path(sys.executable)} -c \"{script}\" {{model}}"
     (s / "study.json").write_text(json.dumps(cfg), encoding="utf-8", newline="\n")
     assert main(["analyze", str(s)]) == 0
