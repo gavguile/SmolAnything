@@ -101,12 +101,14 @@ Everything for one model lives in a **study directory**, whose path the user cho
   "model": "../models/onnx/model.onnx",
   "calibration": "../data/calibration",
   "outputs": ["predicted_depth"],
-  "evaluate": "uv run --group examples ../evaluate.py --model {model}"
+  "evaluate": "uv run --group examples ../evaluate.py --model {model}",
+  "prune_unevaluated_outputs": true
 }
 ```
 
 - `model`, `calibration`: required.
 - `outputs`: the outputs used for the global error. Optional; default is all float outputs.
+- `prune_unevaluated_outputs`: optional, default false. When true, `lap finalize` exports the optimized model with only the evaluated outputs, so graph parts that serve only the other outputs are dropped. This changes the model's interface, so it is opt-in. Independently of this setting, regions that cannot influence any evaluated output are marked `not evaluated` and cannot be edited (a change there could not be verified), and the report states how many parameters serve only the non-evaluated outputs.
 - `evaluate`: optional evaluation command (§5.6). `{model}` is replaced by the path of the model to evaluate. The command runs in the study directory, and its standard output is copied unchanged into the report.
 
 ## 4. Pipeline
@@ -183,7 +185,7 @@ Any part of the graph that matches no pattern is simply left unchanged. The tool
 
 **Choosing what to keep.** For `width=<k>`, channels are chosen by **least-squares backward elimination**: starting from all hidden channels, repeatedly remove the one whose removal increases the ridge refit error of B's output least (computed exactly from the inverse Gram matrix with rank-1 downdates; for a k×k conv B, each channel is a group of k·k columns). On DA3 this gives up to 2.3× lower error than ranking by importance. The importance score (norm of outgoing weights × activation RMS) is still reported as a signal. The LLM can also pass an explicit channel list with a stated reason (`width=@<file>`).
 
-**Fitting.** Closed-form ridge least squares in `numpy` (float64), with λ = 1e-5 × the mean diagonal of XᵀX. Chosen on DA3: smaller λ lowered the error consistently (e.g. 0.25% → 0.16% for a head conv pair) while held-out error stayed equal to search error, i.e. no overfitting.
+**Fitting.** Closed-form ridge least squares in `numpy` (float64), computed from second-order statistics (means, XᵀX, XᵀY, ‖Y‖²) accumulated in row chunks, so large unfolded conv activations are never copied to float64 as a whole; local errors follow from the same statistics, with λ = 1e-5 × the mean diagonal of XᵀX. Chosen on DA3: smaller λ lowered the error consistently (e.g. 0.25% → 0.16% for a head conv pair) while held-out error stayed equal to search error, i.e. no overfitting.
 
 **Scoring a candidate.**
 1. Local error: relative error of the replacement on Y_out. Cheap, used to filter candidates.
@@ -235,6 +237,7 @@ The loop:
 - **Quick subset:** a fixed subset of **64 search samples** is used to screen candidates (`lap evaluate --quick`, and inside `lap apply` before the full check). A finding becomes `verified` only after the full search split.
 - **Execution:** ONNX Runtime with the CUDA execution provider when an NVIDIA GPU is available, otherwise the CPU. TF32 is disabled on the GPU: with it, outputs differ from the CPU by up to 1e-3 (relative), without it by ~1e-6, and it is not slower. The report records which one was used.
 - **Final check of the combined result:**
+  0. Edits are applied in discovery order, so an edit can have been fitted before later upstream edits existed. `lap finalize` therefore refits all edits in upstream-first order (by graph position) and keeps that order if it lowers the search-split error. On DA3 this lowered the error of the final 17 edits from 0.61% to 0.53%.
   1. Global error on the held-out split.
   2. If `study.json` defines an **evaluation command**, it is run on both the original and the optimized model, and its output is copied into the report. This is how task-specific metrics against ground truth come in (e.g. depth accuracy in the example, §7), without any task-specific code in the tool.
 - Savings metrics (reported only): parameters (float initializers in weight positions: linear and conv weights and biases, normalization scales, embeddings; folded constant tables are not counted) and MACs of `MatMul`/`Gemm`/`Conv` ops, computed from static shapes.
