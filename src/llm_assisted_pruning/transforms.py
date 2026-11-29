@@ -15,7 +15,7 @@ import onnx
 from onnx import helper
 
 from . import activations as act
-from .fitting import principal_directions, relative_error, ridge, select_channels
+from .fitting import gram, residual_stats, ridge_stats, select_channels_stats, stats
 from .graph import Graph, attr, set_attr
 from .regions import LinearOp, Region, linear_op
 
@@ -75,6 +75,14 @@ class FitContext:
         if key not in self.cache:
             self.cache[key] = act.capture_xy(cur, self.base, lo, x_tensor, y_tensor, self.calib, self.indices,
                                              self.max_rows, _seed(region))
+        return self.cache[key]
+
+    def stats(self, cur: Graph, region: Region, lo: LinearOp, x_tensor: str, y_tensor: str):
+        """Regression statistics of the captured (X, Y), cached like the capture."""
+        key = ("stats", region.id, x_tensor, y_tensor, id(cur))
+        if key not in self.cache:
+            X, Y = self.capture(cur, region, lo, x_tensor, y_tensor)
+            self.cache[key] = stats(X, Y)
         return self.cache[key]
 
 
@@ -185,13 +193,12 @@ def fit_width(cur: Graph, region: Region, spec: Spec, ctx: FitContext) -> Fitted
     a = _linear(cur, region.info["a"])
     b = _linear(cur, region.info["b"])
     hidden = a.out_features
-    h_t = region.info["hidden_tensor"]
-    X, Y = ctx.capture(cur, region, b, h_t, b.output)
+    S = ctx.stats(cur, region, b, region.info["hidden_tensor"], b.output)
     kk = int(np.prod(b.kernel)) if b.kind == "conv" else 1
     Wb = get_w(cur, b)
     w_norm = np.linalg.norm(Wb.reshape(hidden, kk, -1), axis=(1, 2))
-    rms = np.sqrt(np.mean(X.astype(np.float64).reshape(len(X), hidden, kk) ** 2, axis=(0, 2)))
-    importance = w_norm * rms
+    mean_sq = (np.diag(S.G) / S.n + S.mx**2).reshape(hidden, kk).mean(axis=1)
+    importance = w_norm * np.sqrt(np.clip(mean_sq, 0, None))
     if spec.channels is not None:
         keep = np.array(spec.channels, dtype=np.int64)
         if keep.min() < 0 or keep.max() >= hidden:
@@ -199,13 +206,16 @@ def fit_width(cur: Graph, region: Region, spec: Spec, ctx: FitContext) -> Fitted
     else:
         if not 1 <= spec.k < hidden:
             raise TransformError(f"width must be between 1 and {hidden - 1} (hidden width is {hidden})")
-        keep = select_channels(X, Y, spec.k, group=kk) if SELECTION == "lsq" else np.sort(np.argsort(importance)[::-1][: spec.k])
-    cols = _channel_columns(keep, kk)
-    W, bias = ridge(X[:, cols], Y)
-    local = relative_error(X[:, cols].astype(np.float64) @ W + bias, Y)
+        if SELECTION == "lsq":
+            keep = select_channels_stats(S, spec.k, group=kk)
+        else:
+            keep = np.sort(np.argsort(importance)[::-1][: spec.k])
+    Sk = S.sub(_channel_columns(keep, kk))
+    W, bias = ridge_stats(Sk)
     kept_share = float(importance[keep].sum() / max(importance.sum(), 1e-12))
     return Fitted(str(spec), arrays={"keep": keep, "W": W.astype(np.float32), "b": bias.astype(np.float32)},
-                  meta={"local_error": local, "hidden": hidden, "kept": int(len(keep)), "kept_importance": kept_share})
+                  meta={"local_error": residual_stats(Sk, W), "hidden": hidden, "kept": int(len(keep)),
+                        "kept_importance": kept_share})
 
 
 def _slice_const(g: Graph, node, idx: int, keep: np.ndarray, hidden: int, channel_axis: int, out_rank: int) -> None:
@@ -253,13 +263,20 @@ def _rank_ok(lo: LinearOp, r: int) -> None:
 def fit_rank(cur: Graph, region: Region, spec: Spec, ctx: FitContext) -> Fitted:
     lo = _linear(cur, region.main_node)
     _rank_ok(lo, spec.k)
-    X, Y = ctx.capture(cur, region, lo, lo.input, lo.output)
-    U, mu = principal_directions(Y, spec.k)
-    W1, b1 = ridge(X, (Y.astype(np.float64) - mu) @ U)
-    Y_hat = (X.astype(np.float64) @ W1 + b1) @ U.T + mu
+    S = ctx.stats(cur, region, lo, lo.input, lo.output)
+    key = ("ygram", region.id, id(cur))
+    if key not in ctx.cache:
+        ctx.cache[key] = gram(ctx.capture(cur, region, lo, lo.input, lo.output)[1])
+    Cyy, mu, _ = ctx.cache[key]
+    vals, vecs = np.linalg.eigh(Cyy)
+    U = vecs[:, np.argsort(vals)[::-1][: spec.k]]
+    # Fit the first op to the projected target T = (Y - mean) U; its statistics follow from S.
+    W1, b1 = ridge_stats(type(S)(S.n, S.mx, np.zeros(spec.k), S.G, S.R @ U, 0.0, 0.0))
+    sse = S.syy - 2.0 * float(np.sum(W1 * (S.R @ U))) + float(np.sum(W1 * (S.G @ W1)))
+    local = float(np.sqrt(max(sse, 0.0) / max(S.yy, 1e-24)))
     return Fitted(str(spec), arrays={"W1": W1.astype(np.float32), "b1": b1.astype(np.float32),
                                      "U": U.astype(np.float32), "mu": mu.astype(np.float32)},
-                  meta={"local_error": relative_error(Y_hat, Y), "rank": spec.k})
+                  meta={"local_error": local, "rank": spec.k})
 
 
 def apply_rank(g: Graph, region: Region, fitted: Fitted) -> None:

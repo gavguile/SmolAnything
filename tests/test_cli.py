@@ -66,3 +66,17 @@ def test_unevaluated_outputs_guarded_and_pruned(tmp_path):
     assert main(["finalize", str(s)]) == 0
     exported = onnx.load(str(s / "optimized.onnx"))
     assert [o.name for o in exported.graph.output] == [main_out]
+
+
+def test_topological_order_of_edits(tmp_path):
+    from llm_assisted_pruning.study import Study
+    from llm_assisted_pruning.workspace import Edit, Workspace
+
+    path, calib = models.save(models.residual_mlp(blocks=2, hidden=48), tmp_path / "m", 30)
+    s = tmp_path / "study"
+    main(["init", str(s), "--model", str(path), "--calibration", str(calib)])
+    ws = Workspace(Study.load(s))
+    ws.prepare()
+    pairs = [r for r in ws.regions if r.level == "pair"]
+    late, early = Edit("E001", pairs[1].id, "width=40"), Edit("E002", pairs[0].id, "width=40")
+    assert [e.id for e in ws.topological([late, early])] == ["E002", "E001"]

@@ -254,6 +254,19 @@ def cmd_finalize(study_dir: str) -> int:
     ws = _ws(study_dir)
     edits = list(ws.log.edits)
     dropped: list[str] = []
+    topo = ws.topological(edits)
+    if [e.id for e in topo] != [e.id for e in edits]:
+        progress("refitting all edits in upstream-first order")
+        err_applied = ws.error(ws.build(edits, progress), edits, "search")
+        err_topo = ws.error(ws.build(topo, progress), topo, "search")
+        if err_topo < err_applied:
+            say(f"Reordered edits upstream-first and refitted them: global error (search) {report.pct(err_applied)} → "
+                f"{report.pct(err_topo)}.")
+            edits = topo
+            ws.log.edits = topo
+            ws.log.save(ws.study.edits_path)
+        else:
+            say(f"Upstream-first order would not help ({report.pct(err_topo)} vs {report.pct(err_applied)}); kept the order.")
     while True:
         cur = ws.build(edits, progress)
         err_h = ws.error(cur, edits, "heldout")

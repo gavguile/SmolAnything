@@ -248,6 +248,12 @@ class Workspace:
                 return touched[n]
         return None
 
+    def topological(self, edits: list[Edit]) -> list[Edit]:
+        """Edits ordered upstream-first (by the earliest base-graph position of their region), so that every
+        fit sees, and compensates, all upstream changes."""
+        pos = self.base.position
+        return sorted(edits, key=lambda e: min(pos.get(n, 1 << 30) for n in self.region(e.region).nodes))
+
     def fit_context(self, split: str) -> T.FitContext:
         return T.FitContext(self.calib, self.splits.get(split), self.base)
 
