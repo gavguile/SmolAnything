@@ -26,7 +26,7 @@ def skeleton(model: onnx.ModelProto) -> onnx.ModelProto:
             del t.external_data[:]
             t.data_location = onnx.TensorProto.EXTERNAL
             e = t.external_data.add()
-            e.key, e.value = "location", "__lap_skeleton__"
+            e.key, e.value = "location", "__smol_skeleton__"
     return m
 
 
@@ -123,7 +123,7 @@ class Graph:
         if len(self.consumers.get(name, [])) <= 1:
             self.set_init(name, array)
         else:
-            node.input[index] = self.add_init(array, name + "_lap")
+            node.input[index] = self.add_init(array, name + "_smol")
             self.reindex()
 
     # ---------------------------------------------------------------- editing

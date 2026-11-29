@@ -167,7 +167,7 @@ class Workspace:
     def base(self) -> Graph:
         if self._base is None:
             if not self.base_is_current():
-                raise WorkspaceError("run `lap analyze` first (base model missing or outdated)")
+                raise WorkspaceError("run `smol analyze` first (base model missing or outdated)")
             self._base = Graph(onnx.load(str(self.cache / "base.onnx")))
             self._base.infer()
         return self._base

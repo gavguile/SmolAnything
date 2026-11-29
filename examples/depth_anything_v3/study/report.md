@@ -2,26 +2,27 @@
 
 ## 1. Overview
 
-<!-- lap:begin 1 -->
+<!-- smol:begin 1 -->
 - **Model:** `examples/depth_anything_v3/models/onnx/model.onnx` (sha256 `239d05034e06`)
 - **Calibration:** `examples/depth_anything_v3/data/calibration`, 795 samples → search 636 / held-out 159 / quick 64 (sha256 `58a3cef21ef1`)
 - **Evaluated outputs:** `predicted_depth`
 - **Base model:** onnxsim (constant folding), 24 scale/BatchNorm ops folded, 2607 → 1025 nodes, max output difference 3.174e-06
-- **Execution:** GPU (CUDA) · **Tool:** lap 0.1.0 (commit f3eeb2f)
+- **Execution:** GPU (CUDA) · **Tool:** smol 0.2.0 (commit cfc6bbb)
 - **Limits:** error increase per finding ≤ 1% (search split); combined ≤ 3% (held-out split) (defaults, calibrated on the DA3 example; set `limits` in study.json to override). Global error = mean relative L2 error of the evaluated outputs against the original model, max over outputs.
 - **Applied edits:** 17
-- **Not evaluated:** outputs `confidence`, `extrinsics`, `intrinsics`. 1.19M parameters (4.61%) only serve these outputs; regions there are marked `not evaluated` and cannot be edited. `prune_unevaluated_outputs: true` in study.json makes `lap finalize` export only the evaluated outputs (enabled).
+- **Not evaluated:** outputs `confidence`, `extrinsics`, `intrinsics`. 1.19M parameters (4.61%) only serve these outputs; regions there are marked `not evaluated` and cannot be edited. `prune_unevaluated_outputs: true` in study.json makes `smol finalize` export only the evaluated outputs (enabled).
 
 |  | Base | Current | Saved |
 |---|---|---|---|
 | Parameters | 25.8M | 19.7M | 6.06M (23.5%) |
 | MACs | 37.6G | 32.8G | 4.83G (12.8%) |
 | Global error, search split | 0 | 0.533% |  |
-<!-- lap:end 1 -->
+| Global error, held-out split | 0 | 0.56% |  |
+<!-- smol:end 1 -->
 
 ## 2. Network map
 
-<!-- lap:begin 2 -->
+<!-- smol:begin 2 -->
 138 regions: 84 linear, 23 pairs, 31 branches. Linear regions hold 88.5% of all parameters.
 
 Replacements: `remove` (branch), `width=<k>` or `width=@<file>` (pair), `rank=<r>` (linear).
@@ -166,11 +167,11 @@ Replacements: `remove` (branch), `width=<k>` or `width=@<file>` (pair), `rank=<r
 | R136 | linear | `/head/output_conv2/output_conv2.0/Conv` | Conv | 9.25k | available |
 | R137 | linear | `/head/output_conv2/output_conv2.2/Conv` | Conv | 66 | available |
 | R138 | pair | `/head/output_conv2/output_conv2.0/Conv` | Conv → elementwise → Conv | 9.31k | available |
-<!-- lap:end 2 -->
+<!-- smol:end 2 -->
 
 ## 3. Per-region analysis
 
-<!-- lap:begin 3 -->
+<!-- smol:begin 3 -->
 Computed on the base model, quick subset. See the legend under each table.
 
 ### Linear ops
@@ -331,7 +332,7 @@ Computed on the base model, quick subset. See the legend under each table.
 | R132 | `/head/refinenet1/resConfUnit2/conv1/Conv` | 73.9k | 0.509 | 14.3% |
 
 *Ablation error: global error when the branch is removed (quick subset). Low → `remove` candidate.*
-<!-- lap:end 3 -->
+<!-- smol:end 3 -->
 
 ## 4. Findings
 
@@ -366,7 +367,7 @@ Template:
 | F001-F024 | −25.7% | −15.7% | 1.09% | 0.10740 | 0.88113 |
 | F001-F032 | −28.0% | −18.4% | 1.61% | 0.10771 | 0.87993 |
 
-To take more savings: `lap undo` is not needed; re-apply F018-F032 in order with `lap apply` (their fits are verified and documented below), then `lap finalize`.
+To take more savings: `smol undo` is not needed; re-apply F018-F032 in order with `smol apply` (their fits are verified and documented below), then `smol finalize`.
 
 **Caveats:** calibration and evaluation data are indoor-only (NYUv2); low-confidence findings (F007, F013) should be re-checked on outdoor images before deployment. The exported model has only the `predicted_depth` output.
 
@@ -643,7 +644,7 @@ The depth head and the last backbone blocks carry most of the redundancy. Sevent
 
 ## 5. Combined result
 
-<!-- lap:begin 5 -->
+<!-- smol:begin 5 -->
 - **Applied edits:** 17
 - **Parameters:** 25.8M → 18.5M (−28.1%) — 6.06M from the edits, 1.19M from dropping the outputs that are not evaluated (`prune_unevaluated_outputs`)
 - **MACs:** 37.6G → 32.8G (−12.8%)
@@ -673,7 +674,7 @@ The depth head and the last backbone blocks carry most of the redundancy. Sevent
 **Evaluation command, original model:**
 
 ```
-NYUv2 test, 654 images, CUDAExecutionProvider, 14.4s
+NYUv2 test, 654 images, CUDAExecutionProvider, 15.6s
 AbsRel  0.10712
 delta1  0.88207
 ```
@@ -681,11 +682,11 @@ delta1  0.88207
 **Evaluation command, optimized model:**
 
 ```
-NYUv2 test, 654 images, CUDAExecutionProvider, 12.2s
+NYUv2 test, 654 images, CUDAExecutionProvider, 13.0s
 AbsRel  0.10714
 delta1  0.88216
 ```
-<!-- lap:end 5 -->
+<!-- smol:end 5 -->
 
 ## 6. Experiment log
 
@@ -717,8 +718,8 @@ delta1  0.88216
 - Apply F018-F024 (E018-E024) · global error 1.09%, −25.7% parameters, −15.7% MACs · evaluation: AbsRel 0.10740, δ1 0.88113
 - Apply F025-F032 (E025-E032) · global error 1.61% (held-out 1.61%), −28.0% parameters, −18.4% MACs · evaluation: AbsRel 0.10771, δ1 0.87993
 - Observation: edits were applied in discovery order, so head edits (e.g. E001) were fitted before later upstream backbone edits existed. Testing a rebuild of the same edits in topological order (upstream first), so every fit compensates all upstream changes.
-- Topological rebuild test on the 32-edit chain · search 1.61% → 1.42%, held-out 1.61% → 1.58%, AbsRel 0.10771 → 0.10766 · adopted in `lap finalize`
-- Decision: operating point F001-F017 (goal "as good"); `lap undo E018` (F018-F032 back to verified)
-- First `lap finalize` attempt was killed by the OS (out of memory); fitting rewritten to work from chunked second-order statistics, rerun succeeded (peak 5.6 GB before the rewrite)
-- `lap finalize` · reordered upstream-first: 0.611% → 0.533% (held-out 0.56%) · 28.1% fewer parameters, 12.8% fewer MACs · NYUv2 AbsRel 0.10714 (original 0.10712), δ1 0.88216 (0.88207)
+- Topological rebuild test on the 32-edit chain · search 1.61% → 1.42%, held-out 1.61% → 1.58%, AbsRel 0.10771 → 0.10766 · adopted in `smol finalize`
+- Decision: operating point F001-F017 (goal "as good"); `smol undo E018` (F018-F032 back to verified)
+- First `smol finalize` attempt was killed by the OS (out of memory); fitting rewritten to work from chunked second-order statistics, rerun succeeded (peak 5.6 GB before the rewrite)
+- `smol finalize` · reordered upstream-first: 0.611% → 0.533% (held-out 0.56%) · 28.1% fewer parameters, 12.8% fewer MACs · NYUv2 AbsRel 0.10714 (original 0.10712), δ1 0.88216 (0.88207)
 - Latency (batch 1, 378×504): GPU 17.8 → 14.0 ms, CPU 334 → 173 ms (simplified base alone: 15.6 / 264 ms)

@@ -1,6 +1,6 @@
 """Calibrate the tool's acceptance limits on DA3: global error vs. change in ground-truth AbsRel.
 
-Usage (after `lap analyze` on the example study):
+Usage (after `smol analyze` on the example study):
     uv run --group examples examples/depth_anything_v3/calibrate_limits.py [--out calibration.json]
 
 Applies a sweep of single edits to the base model, one at a time. For each it records the global error
@@ -20,10 +20,10 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from evaluate import evaluate_session, make_session  # noqa: E402
 
-from llm_assisted_pruning import metrics  # noqa: E402
-from llm_assisted_pruning import transforms as T  # noqa: E402
-from llm_assisted_pruning.study import Study  # noqa: E402
-from llm_assisted_pruning.workspace import Workspace  # noqa: E402
+from smolanything import metrics  # noqa: E402
+from smolanything import transforms as T  # noqa: E402
+from smolanything.study import Study  # noqa: E402
+from smolanything.workspace import Workspace  # noqa: E402
 
 
 def sweep(ws: Workspace) -> list[tuple[str, str]]:

@@ -125,23 +125,23 @@ def set_linear(g: Graph, lo: LinearOp, W: np.ndarray, b: np.ndarray, kernel: tup
         kh, kw = kernel or lo.kernel
         native = W.T.reshape(out, -1, kh, kw)
     dt = g.const(lo.weight).dtype  # keep the model's precision (float32, float16, …)
-    node.input[1] = g.add_init(native.astype(dt), lo.weight + "_lap")
+    node.input[1] = g.add_init(native.astype(dt), lo.weight + "_smol")
     b32 = b.astype(dt).reshape(-1)
     if lo.kind in ("gemm", "conv"):
-        name = g.add_init(b32, (lo.bias or lo.weight) + "_lap_b")
+        name = g.add_init(b32, (lo.bias or lo.weight) + "_smol_b")
         while len(node.input) < 3:
             node.input.append("")
         node.input[2] = name
     elif lo.bias_node:
         add = g.node_by_name[lo.bias_node]
         idx = list(add.input).index(lo.bias)
-        add.input[idx] = g.add_init(b32, lo.bias + "_lap")
+        add.input[idx] = g.add_init(b32, lo.bias + "_smol")
     else:
         out_t = node.output[0]
-        tmp = g.unique_name(out_t + "_lap_nobias")
+        tmp = g.unique_name(out_t + "_smol_nobias")
         node.output[0] = tmp
-        bname = g.add_init(b32, lo.weight + "_lap_b")
-        add = helper.make_node("Add", [tmp, bname], [out_t], name=g.unique_name(lo.node + "/lap_bias"))
+        bname = g.add_init(b32, lo.weight + "_smol_b")
+        add = helper.make_node("Add", [tmp, bname], [out_t], name=g.unique_name(lo.node + "/smol_bias"))
         pos = g.position[lo.node]
         nodes = list(g.model.graph.node)
         nodes.insert(pos + 1, add)
@@ -220,7 +220,7 @@ def _slice_const(g: Graph, node, idx: int, keep: np.ndarray, hidden: int, channe
     axis = arr.ndim - 1 if channel_axis == -1 else arr.ndim - (out_rank - 1)
     if axis < 0 or arr.shape[axis] != hidden:
         raise TransformError(f"cannot slice per-channel constant {node.input[idx]}")
-    node.input[idx] = g.add_init(np.take(arr, keep, axis=axis), node.input[idx] + "_lap")
+    node.input[idx] = g.add_init(np.take(arr, keep, axis=axis), node.input[idx] + "_smol")
 
 
 def apply_width(g: Graph, region: Region, fitted: Fitted) -> None:
@@ -281,31 +281,31 @@ def apply_rank(g: Graph, region: Region, fitted: Fitted) -> None:
     W1, b1, U, mu = (fitted.arrays[k] for k in ("W1", "b1", "U", "mu"))
     r = W1.shape[1]
     base = lo.node
-    t1 = g.unique_name(base + "/lap_lowrank_1_out")
+    t1 = g.unique_name(base + "/smol_lowrank_1_out")
     if lo.kind == "conv":
         kh, kw = lo.kernel
-        w1 = g.add_init(W1.T.reshape(r, -1, kh, kw).astype(dt), lo.weight + "_lap_r1")
-        b1n = g.add_init(b1.astype(dt), lo.weight + "_lap_r1_b")
-        w2 = g.add_init(U.reshape(U.shape[0], r, 1, 1).astype(dt), lo.weight + "_lap_r2")
-        b2n = g.add_init(mu.astype(dt), lo.weight + "_lap_r2_b")
+        w1 = g.add_init(W1.T.reshape(r, -1, kh, kw).astype(dt), lo.weight + "_smol_r1")
+        b1n = g.add_init(b1.astype(dt), lo.weight + "_smol_r1_b")
+        w2 = g.add_init(U.reshape(U.shape[0], r, 1, 1).astype(dt), lo.weight + "_smol_r2")
+        b2n = g.add_init(mu.astype(dt), lo.weight + "_smol_r2_b")
         keep_attrs = [a for a in node.attribute if a.name in ("pads", "strides", "dilations", "kernel_shape")]
-        c1 = helper.make_node("Conv", [lo.input, w1, b1n], [t1], name=g.unique_name(base + "/lap_lowrank_1"))
+        c1 = helper.make_node("Conv", [lo.input, w1, b1n], [t1], name=g.unique_name(base + "/smol_lowrank_1"))
         c1.attribute.extend(keep_attrs)
-        c2 = helper.make_node("Conv", [t1, w2, b2n], [lo.output], name=g.unique_name(base + "/lap_lowrank_2"),
+        c2 = helper.make_node("Conv", [t1, w2, b2n], [lo.output], name=g.unique_name(base + "/smol_lowrank_2"),
                               kernel_shape=[1, 1])
         new = [c1, c2]
     else:
-        w1 = g.add_init(W1.astype(dt), lo.weight + "_lap_r1")
-        b1n = g.add_init(b1.astype(dt), lo.weight + "_lap_r1_b")
-        w2 = g.add_init(U.T.astype(dt), lo.weight + "_lap_r2")
-        b2n = g.add_init(mu.astype(dt), lo.weight + "_lap_r2_b")
-        t2 = g.unique_name(base + "/lap_lowrank_1b_out")
-        t3 = g.unique_name(base + "/lap_lowrank_2_out")
+        w1 = g.add_init(W1.astype(dt), lo.weight + "_smol_r1")
+        b1n = g.add_init(b1.astype(dt), lo.weight + "_smol_r1_b")
+        w2 = g.add_init(U.T.astype(dt), lo.weight + "_smol_r2")
+        b2n = g.add_init(mu.astype(dt), lo.weight + "_smol_r2_b")
+        t2 = g.unique_name(base + "/smol_lowrank_1b_out")
+        t3 = g.unique_name(base + "/smol_lowrank_2_out")
         new = [
-            helper.make_node("MatMul", [lo.input, w1], [t1], name=g.unique_name(base + "/lap_lowrank_1")),
-            helper.make_node("Add", [t1, b1n], [t2], name=g.unique_name(base + "/lap_lowrank_1_bias")),
-            helper.make_node("MatMul", [t2, w2], [t3], name=g.unique_name(base + "/lap_lowrank_2")),
-            helper.make_node("Add", [t3, b2n], [lo.output], name=g.unique_name(base + "/lap_lowrank_2_bias")),
+            helper.make_node("MatMul", [lo.input, w1], [t1], name=g.unique_name(base + "/smol_lowrank_1")),
+            helper.make_node("Add", [t1, b1n], [t2], name=g.unique_name(base + "/smol_lowrank_1_bias")),
+            helper.make_node("MatMul", [t2, w2], [t3], name=g.unique_name(base + "/smol_lowrank_2")),
+            helper.make_node("Add", [t3, b2n], [lo.output], name=g.unique_name(base + "/smol_lowrank_2_bias")),
         ]
     if lo.bias_node:
         g.remove_nodes({lo.bias_node})

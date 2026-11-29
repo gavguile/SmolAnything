@@ -29,7 +29,7 @@ def _preload() -> None:
 
 def providers() -> list:
     """CUDA (with TF32 disabled, so results match the CPU to ~1e-6) when available, else CPU."""
-    if os.environ.get("LAP_DEVICE", "").lower() == "cpu":
+    if os.environ.get("SMOL_DEVICE", "").lower() == "cpu":
         return ["CPUExecutionProvider"]
     if "CUDAExecutionProvider" in ort.get_available_providers():
         return [("CUDAExecutionProvider", {"use_tf32": "0"}), "CPUExecutionProvider"]

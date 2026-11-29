@@ -1,6 +1,8 @@
-# LLMAssistedPruning
+# SmolAnything
 
-Find the parts of a trained ONNX model that can be approximated, simplified or removed, and optimize them, with an LLM making the decisions.
+**Make any ONNX model smol, with an LLM deciding what to cut.**
+
+SmolAnything finds the parts of a trained ONNX model that can be approximated, simplified or removed, and optimizes them, with an LLM making the decisions. Its command-line tool is `smol`.
 
 Delivered as a **Claude Code plugin**: analysis tools find the signals (low-rank activations, redundant channels, branches that barely matter), the LLM interprets them in the context of the whole network and decides what to try, and every change is fitted on calibration data and verified against the original model. The tool works on any ONNX model; nothing in it is specific to one architecture.
 
@@ -37,14 +39,14 @@ Notes: the parameter reduction is 23.5% from 17 edits plus 4.6% from dropping th
 |---|---|---|
 | Depth Anything 3 Small, optimized (18.5M parameters, depth output only) | ONNX, fp32 | Hugging Face: _TBD, coming soon_ |
 
-The original model is Apache-2.0 licensed; the optimized version will be published under the same license.
+The original model is Apache-2.0 licensed; the optimized version will be published under the same license, with credit to the Depth Anything authors.
 
 ## How it works
 
-1. **Load and analyze** (`lap analyze`): fix the input shapes from the calibration data, constant-fold, and split the graph into small **regions** found from structure alone: linear ops, linear pairs (linear → elementwise → linear, e.g. a transformer MLP or conv → ReLU → conv) and residual branches. For each region the report lists signals: weight and output ranks, channel importance, input coverage, branch ablation error.
+1. **Load and analyze** (`smol analyze`): fix the input shapes from the calibration data, constant-fold, and split the graph into small **regions** found from structure alone: linear ops, linear pairs (linear → elementwise → linear, e.g. a transformer MLP or conv → ReLU → conv) and residual branches. For each region the report lists signals: weight and output ranks, channel importance, input coverage, branch ablation error.
 2. **Decide** (the LLM, `optimize` skill): read the report and `context.md` (what the model does, which outputs matter), form hypotheses, and screen candidates: remove a branch, reduce a pair's hidden width, or make a linear op low-rank.
-3. **Fit and verify** (`lap fit`, `lap apply`): the replacement's weights are fitted in closed form (ridge least squares) to reproduce the region's original outputs, using inputs from the already-modified model so that every edit also compensates earlier ones. An edit is accepted only if the error of the whole model stays within the limits.
-4. **Finalize** (`lap finalize`): refit all edits upstream-first, check the combined result on held-out data, run the user's own evaluation command (e.g. accuracy against ground truth), and write `optimized.onnx`.
+3. **Fit and verify** (`smol fit`, `smol apply`): the replacement's weights are fitted in closed form (ridge least squares) to reproduce the region's original outputs, using inputs from the already-modified model so that every edit also compensates earlier ones. An edit is accepted only if the error of the whole model stays within the limits.
+4. **Finalize** (`smol finalize`): refit all edits upstream-first, check the combined result on held-out data, run the user's own evaluation command (e.g. accuracy against ground truth), and write `optimized.onnx`.
 
 Everything is recorded in `report.md` (findings with evidence and reasoning, experiment log) and `edits.json` (a replayable edit log), both versioned with git. See the [design document](design_doc/design.md) for details.
 
@@ -53,7 +55,7 @@ Everything is recorded in `report.md` (findings with evidence and reasoning, exp
 This repository is a Claude Code plugin and its own marketplace. Requires [uv](https://docs.astral.sh/uv/) (an NVIDIA GPU is used automatically when available).
 
 ```
-/plugin install llm-assisted-pruning --marketplace gavguile/LLMAssistedPruning
+/plugin install smolanything --marketplace gavguile/SmolAnything
 ```
 
 ## Usage
@@ -64,17 +66,17 @@ In Claude Code, with the plugin enabled:
 2. Ask to optimize it (the `optimize` skill). Claude reads the report, screens candidates, applies verified simplifications, and records every finding with its reasoning in `report.md`.
 3. The result: `report.md` (findings, evidence, combined result), `edits.json` (replayable edit log) and `optimized.onnx`.
 
-The skills drive the command-line tool `lap`, which can also be used directly:
+The skills drive the command-line tool `smol`, which can also be used directly:
 
 ```sh
-lap init <study> --model model.onnx --calibration calib/   # create a study
-lap analyze <study>                     # base model, regions, signals → report sections 1-3
-lap fit <study> R042 width=256,512,768  # screen replacements (changes nothing)
-lap fit <study> R042 width=512 --full   # verify on the full search split
-lap apply <study> R042 width=512 --finding F003
-lap evaluate <study>                    # current global error and savings
-lap undo <study> E003                   # remove an edit and all later ones
-lap finalize <study>                    # held-out check, optimized.onnx, report section 5
+smol init <study> --model model.onnx --calibration calib/   # create a study
+smol analyze <study>                     # base model, regions, signals → report sections 1-3
+smol fit <study> R042 width=256,512,768  # screen replacements (changes nothing)
+smol fit <study> R042 width=512 --full   # verify on the full search split
+smol apply <study> R042 width=512 --finding F003
+smol evaluate <study>                    # current global error and savings
+smol undo <study> E003                   # remove an edit and all later ones
+smol finalize <study>                    # held-out check, optimized.onnx, report section 5
 ```
 
 Replacements: `remove` (residual branch), `width=<k>` (hidden width of a linear pair), `rank=<r>` (low-rank linear op).
@@ -86,8 +88,8 @@ uv sync
 uv run --group examples examples/depth_anything_v3/download_model.py   # ONNX model -> examples/depth_anything_v3/models/
 uv run --group examples examples/depth_anything_v3/download_nyu.py     # NYUv2 (~3 GB) -> examples/depth_anything_v3/data/
 uv run --group examples examples/depth_anything_v3/evaluate.py         # original model vs. ground truth
-bin/lap analyze examples/depth_anything_v3/study                       # rebuild the cache for the committed study
-bin/lap finalize examples/depth_anything_v3/study                      # replay edits.json, write optimized.onnx
+bin/smol analyze examples/depth_anything_v3/study                       # rebuild the cache for the committed study
+bin/smol finalize examples/depth_anything_v3/study                      # replay edits.json, write optimized.onnx
 uv run --group examples examples/depth_anything_v3/make_figure.py      # the comparison figure above
 ```
 
@@ -95,7 +97,7 @@ uv run --group examples examples/depth_anything_v3/make_figure.py      # the com
 
 ## Layout
 
-- `.claude-plugin/`, `skills/`, `bin/lap`, `src/llm_assisted_pruning/`: the plugin (manifests, LLM skills, command-line tool, Python package).
+- `.claude-plugin/`, `skills/`, `bin/smol`, `src/smolanything/`: the plugin (manifests, LLM skills, command-line tool, Python package).
 - `examples/`: model-specific examples (download scripts, evaluation, studies).
 - `tests/`: unit tests on small ONNX models generated in code.
 - `design_doc/`: [design document](design_doc/design.md) and [implementation plan](design_doc/implementation_plan.md).
@@ -107,7 +109,7 @@ Python 3.13 is pinned in `.python-version`. Always use uv:
 ```sh
 uv sync                    # set up the environment
 uv run pytest              # tests
-bin/lap --version          # the plugin's command-line tool
+bin/smol --version          # the plugin's command-line tool
 claude plugin validate --strict .
 ```
 
@@ -118,8 +120,10 @@ Add dependencies with `uv add ...` (example-only ones with `uv add --group examp
 The version lives in `.claude-plugin/plugin.json` and `pyproject.toml` (a test checks they match).
 
 1. Bump the version in both files and commit.
-2. `claude plugin tag --push` creates and pushes the tag `llm-assisted-pruning--v<version>`.
+2. `claude plugin tag --push` creates and pushes the tag `smolanything--v<version>`.
 
 ## License
 
 MIT, see [LICENSE](LICENSE).
+
+SmolAnything is an independent project. It is not affiliated with Hugging Face (SmolLM, SmolVLM, smolagents) or with the authors of Depth Anything.

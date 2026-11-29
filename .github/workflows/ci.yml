@@ -15,7 +15,7 @@ jobs:
       - name: Tests
         run: uv run --locked pytest -q
       - name: CLI entry point
-        run: bin/lap --version
+        run: bin/smol --version
       - name: Validate Claude Code plugin and marketplace
         run: |
           npx -y @anthropic-ai/claude-code@2.1.332 plugin validate --strict .

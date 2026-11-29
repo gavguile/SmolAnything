@@ -1,4 +1,4 @@
-"""Implementation of the `lap` commands. Output is compact plain text meant to be read by an LLM."""
+"""Implementation of the `smol` commands. Output is compact plain text meant to be read by an LLM."""
 
 from __future__ import annotations
 
@@ -47,7 +47,7 @@ def _refresh_overview_and_map(ws: Workspace, cur=None) -> None:
 def cmd_init(study_dir: str, model: str, calibration: str) -> int:
     s = Study.init(study_dir, model, calibration)
     say(f"Created study in {s.root}: study.json, context.md, edits.json, .gitignore")
-    say("Next: fill in context.md, optionally set 'outputs' and 'evaluate' in study.json, then run `lap analyze`.")
+    say("Next: fill in context.md, optionally set 'outputs' and 'evaluate' in study.json, then run `smol analyze`.")
     return 0
 
 
@@ -170,7 +170,7 @@ def cmd_fit(study_dir: str, region_id: str, replacement: str, full: bool) -> int
     if rows:
         _print_table(ws, rows)
     if not full:
-        say("Quick screening. `--full` gives the verification numbers that `lap apply` uses.")
+        say("Quick screening. `--full` gives the verification numbers that `smol apply` uses.")
     return 0
 
 

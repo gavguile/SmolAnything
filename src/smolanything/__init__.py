@@ -2,4 +2,4 @@
 
 from importlib.metadata import version
 
-__version__ = version("llm-assisted-pruning")
+__version__ = version("smolanything")

@@ -11,7 +11,7 @@ CONFIG = "study.json"
 CONTEXT = "context.md"
 REPORT = "report.md"
 EDITS = "edits.json"
-CACHE = ".lap"
+CACHE = ".smol"
 
 KNOWN_KEYS = {"model", "calibration", "outputs", "evaluate", "prune_unevaluated_outputs", "limits"}
 # Default acceptance limits (global error, design §6), calibrated on the DA3 example. Studies can override them
@@ -75,7 +75,7 @@ class Study:
         root = Path(root).resolve()
         cfg_path = root / CONFIG
         if not cfg_path.is_file():
-            raise StudyError(f"{cfg_path} not found. Create a study with `lap init`.")
+            raise StudyError(f"{cfg_path} not found. Create a study with `smol init`.")
         cfg = json.loads(cfg_path.read_text())
         unknown = set(cfg) - KNOWN_KEYS
         if unknown:
@@ -129,7 +129,7 @@ class Study:
             (root / EDITS).write_text(json.dumps({"version": 1, "edits": []}, indent=2) + "\n")
         gi = root / ".gitignore"
         if not gi.exists():
-            gi.write_text(".lap/\n*.onnx\n*.onnx.data\n")
+            gi.write_text(".smol/\n*.onnx\n*.onnx.data\n")
         return cls.load(root)
 
 

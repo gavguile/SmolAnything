@@ -1,4 +1,4 @@
-# LLM-Assisted Pruning: Design Document
+# SmolAnything: Design Document
 
 Status: **Draft (v1 scope)**. This document describes one minimal version. Each point has exactly one decision. Anything beyond it is listed in §12 *Later*.
 
@@ -52,10 +52,10 @@ This split is also what keeps the code generic: **the code knows only graph stru
 
 ## 2. Deliverables
 
-The repository delivers one thing: a **Claude Code plugin** named `llm-assisted-pruning`. The repository root is the plugin, and the repository is also its own marketplace, so a release is installed with:
+The repository delivers one thing: a **Claude Code plugin** named `smolanything`. The repository root is the plugin, and the repository is also its own marketplace, so a release is installed with:
 
 ```
-/plugin install llm-assisted-pruning --marketplace gavguile/LLMAssistedPruning
+/plugin install smolanything --marketplace gavguile/SmolAnything
 ```
 
 The plugin contains:
@@ -63,22 +63,22 @@ The plugin contains:
 | Part | Location | What it is |
 |---|---|---|
 | Skills | `skills/` | The LLM harness (§5.5): instructions that drive the analyze → hypothesize → experiment → verify → record loop |
-| Command-line tool `lap` | `bin/lap` | A thin wrapper that runs the Python package through uv. Claude Code puts `bin/` on the Bash tool's PATH while the plugin is enabled, so skills call `lap <command>` |
-| Python package | `src/llm_assisted_pruning/` | The core tool (§5): loader, regions, analysis, fitting, transforms, verification, report |
+| Command-line tool `smol` | `bin/smol` | A thin wrapper that runs the Python package through uv. Claude Code puts `bin/` on the Bash tool's PATH while the plugin is enabled, so skills call `smol <command>` |
+| Python package | `src/smolanything/` | The core tool (§5): loader, regions, analysis, fitting, transforms, verification, report |
 | Manifests | `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json` | Plugin metadata and version; the marketplace entry with source `./` |
 
 What a user gets from running it on their model is a **study** (§3): the report `report.md`, the edit log `edits.json`, and the optimized ONNX model rebuilt from it.
 
 Also in the repository but not used by the plugin at runtime: the DA3 example (§7), tests, and this design document.
 
-**Requirements on the user's machine:** Claude Code and uv. On first use, `bin/lap` lets uv create the environment in `<plugin root>/.venv` from the committed `uv.lock`. Each plugin version gets its own directory, so the environment is rebuilt after an update and cleaned up with the old version.
+**Requirements on the user's machine:** Claude Code and uv. On first use, `bin/smol` lets uv create the environment in `<plugin root>/.venv` from the committed `uv.lock`. Each plugin version gets its own directory, so the environment is rebuilt after an update and cleaned up with the old version.
 
 **Known limitation:** because the plugin contains a `bin/` directory, claude.ai and Cowork don't install it. v1 runs in Claude Code only.
 
 **Releases.**
 - The version is set in `.claude-plugin/plugin.json` and `pyproject.toml`. A test checks that both match. The marketplace entry has no version of its own.
-- A release is: bump the version in both files, commit, then `claude plugin tag --push`, which creates and pushes the git tag `llm-assisted-pruning--v<version>`.
-- CI (GitHub Actions) runs on every push: the tests, `bin/lap --version`, and `claude plugin validate --strict` on both the plugin and the marketplace.
+- A release is: bump the version in both files, commit, then `claude plugin tag --push`, which creates and pushes the git tag `smolanything--v<version>`.
+- CI (GitHub Actions) runs on every push: the tests, `bin/smol --version`, and `claude plugin validate --strict` on both the plugin and the marketplace.
 
 ## 3. Inputs and Outputs
 
@@ -109,7 +109,7 @@ Everything for one model lives in a **study directory**, whose path the user cho
 - `model`, `calibration`: required.
 - `outputs`: the outputs used for the global error. Optional; default is all float outputs.
 - `limits`: optional, `{"finding": 0.01, "combined": 0.03}` by default (§6). The defaults were calibrated on the DA3 example; a study with its own task metric can calibrate and set its own.
-- `prune_unevaluated_outputs`: optional, default false. When true, `lap finalize` exports the optimized model with only the evaluated outputs, so graph parts that serve only the other outputs are dropped. This changes the model's interface, so it is opt-in. Independently of this setting, regions that cannot influence any evaluated output are marked `not evaluated` and cannot be edited (a change there could not be verified), and the report states how many parameters serve only the non-evaluated outputs.
+- `prune_unevaluated_outputs`: optional, default false. When true, `smol finalize` exports the optimized model with only the evaluated outputs, so graph parts that serve only the other outputs are dropped. This changes the model's interface, so it is opt-in. Independently of this setting, regions that cannot influence any evaluated output are marked `not evaluated` and cannot be edited (a change there could not be verified), and the report states how many parameters serve only the non-evaluated outputs.
 - `evaluate`: optional evaluation command (§5.6). `{model}` is replaced by the path of the model to evaluate. The command runs in the study directory, and its standard output is copied unchanged into the report.
 
 ## 4. Pipeline
@@ -137,7 +137,7 @@ load ONNX ──► find regions ──► analyze ──► write report.md
 
 ### 5.1 Model Loader
 
-- Load with `onnx`, including any external data file. Models above the 2 GB protobuf limit work: shape inference runs on a "skeleton" copy whose large initializers carry shape and type but no data, sessions are created from a scratch file in `.lap/`, and the ONNX checker (which needs the data) is replaced by a test run.
+- Load with `onnx`, including any external data file. Models above the 2 GB protobuf limit work: shape inference runs on a "skeleton" copy whose large initializers carry shape and type but no data, sessions are created from a scratch file in `.smol/`, and the ONNX checker (which needs the data) is replaced by a test run.
 - New weights are always written in the precision of the weights they replace (float32, float16, …).
 - Fix every dynamic input dimension to the calibration data's shape, with batch size 1.
 - Constant-fold with `onnxsim` (folding only, no op fusion, so node names and structure survive). This removes shape-computation ops (Shape, Gather, Reshape …) that dynamic exports contain, so the graph structure becomes clear.
@@ -204,24 +204,24 @@ The LLM can only edit through these deterministic transforms. Each one is a func
 
 ### 5.5 LLM Harness
 
-Implemented as **Claude Code skills** that call the command-line tool `lap` (§2). All computation happens in `lap`; the skills contain the instructions for the LLM.
+Implemented as **Claude Code skills** that call the command-line tool `smol` (§2). All computation happens in `smol`; the skills contain the instructions for the LLM.
 
-**`lap` commands** (each takes the study directory as its first argument):
+**`smol` commands** (each takes the study directory as its first argument):
 
 | Command | What it does |
 |---|---|
-| `lap init <study>` | Create `study.json` and a `context.md` template |
-| `lap analyze <study>` | Load and simplify the model, find regions, run the analysis (§5.2), write sections 1–3 of `report.md` |
-| `lap fit <study> <region> <replacement>` | Fit a replacement and print its local error, error increase and savings. Several sizes in one call (`width=32,64,128`) share one activation capture and print one table. Changes nothing |
-| `lap apply <study> <region> <replacement>` | Fit, apply and verify a replacement (§5.6). On success, append it to `edits.json`; otherwise roll back. Prints the global error |
-| `lap evaluate <study>` | Global error of the current model: `--quick` on the quick subset, otherwise on the full search split |
-| `lap finalize <study>` | Final check of the combined result (§5.6), write the optimized model and section 5 of `report.md` |
-| `lap undo <study> <edit>` | Remove an edit and all later edits from `edits.json` and rebuild the current model |
+| `smol init <study>` | Create `study.json` and a `context.md` template |
+| `smol analyze <study>` | Load and simplify the model, find regions, run the analysis (§5.2), write sections 1–3 of `report.md` |
+| `smol fit <study> <region> <replacement>` | Fit a replacement and print its local error, error increase and savings. Several sizes in one call (`width=32,64,128`) share one activation capture and print one table. Changes nothing |
+| `smol apply <study> <region> <replacement>` | Fit, apply and verify a replacement (§5.6). On success, append it to `edits.json`; otherwise roll back. Prints the global error |
+| `smol evaluate <study>` | Global error of the current model: `--quick` on the quick subset, otherwise on the full search split |
+| `smol finalize <study>` | Final check of the combined result (§5.6), write the optimized model and section 5 of `report.md` |
+| `smol undo <study> <edit>` | Remove an edit and all later edits from `edits.json` and rebuild the current model |
 
 **Skills:**
 
-- `setup-study`: helps the user create a study: runs `lap init`, fills in `study.json`, and writes `context.md` together with the user.
-- `optimize`: runs the whole loop below, including `lap finalize` at the end.
+- `setup-study`: helps the user create a study: runs `smol init`, fills in `study.json`, and writes `context.md` together with the user.
+- `optimize`: runs the whole loop below, including `smol finalize` at the end.
 
 The loop:
 
@@ -236,10 +236,10 @@ The loop:
 - After each edit: ONNX checker, shape inference, and a test run in ONNX Runtime.
 - **Quality metric during the loop:** relative error of each evaluated output against the **original model**, ‖y − y_orig‖ / ‖y_orig‖ per sample, averaged over samples. The global error is the largest of these over the evaluated outputs.
 - **Calibration split:** samples are split once **80% search / 20% held-out** with a fixed seed. The loop only uses the search split.
-- **Quick subset:** a fixed subset of **64 search samples** is used to screen candidates (`lap evaluate --quick`, and inside `lap apply` before the full check). A finding becomes `verified` only after the full search split.
+- **Quick subset:** a fixed subset of **64 search samples** is used to screen candidates (`smol evaluate --quick`, and inside `smol apply` before the full check). A finding becomes `verified` only after the full search split.
 - **Execution:** ONNX Runtime with the CUDA execution provider when an NVIDIA GPU is available, otherwise the CPU. TF32 is disabled on the GPU: with it, outputs differ from the CPU by up to 1e-3 (relative), without it by ~1e-6, and it is not slower. The report records which one was used.
 - **Final check of the combined result:**
-  0. Edits are applied in discovery order, so an edit can have been fitted before later upstream edits existed. `lap finalize` therefore refits all edits in upstream-first order (by graph position) and keeps that order if it lowers the search-split error. On DA3 this lowered the error of the final 17 edits from 0.61% to 0.53%.
+  0. Edits are applied in discovery order, so an edit can have been fitted before later upstream edits existed. `smol finalize` therefore refits all edits in upstream-first order (by graph position) and keeps that order if it lowers the search-split error. On DA3 this lowered the error of the final 17 edits from 0.61% to 0.53%.
   1. Global error on the held-out split.
   2. If `study.json` defines an **evaluation command**, it is run on both the original and the optimized model, and its output is copied into the report. This is how task-specific metrics against ground truth come in (e.g. depth accuracy in the example, §7), without any task-specific code in the tool.
 - Savings metrics (reported only): parameters (float initializers in weight positions: linear and conv weights and biases, normalization scales, embeddings; folded constant tables are not counted) and MACs of `MatMul`/`Gemm`/`Conv` ops, computed from static shapes.
@@ -252,7 +252,7 @@ The report is both the **main output for the developer** and the **working base 
 - Easy for an LLM to read: headings, tables, numbers written out.
 - Compact: summaries and key statistics only.
 - Fixed structure, so the LLM can find and update parts reliably.
-- `lap` owns sections 1, 2, 3 and 5 and writes them only between generated-content markers. The LLM owns sections 4 and 6.
+- `smol` owns sections 1, 2, 3 and 5 and writes them only between generated-content markers. The LLM owns sections 4 and 6.
 
 **Sections:**
 
@@ -310,9 +310,9 @@ The first example, used to develop and demonstrate the tool. It lives entirely i
 
 ```
 .claude-plugin/             plugin.json (metadata, version) and marketplace.json
-bin/lap                     command-line entry point used by the skills
+bin/smol                     command-line entry point used by the skills
 skills/                     Claude Code skills of the harness
-src/llm_assisted_pruning/   core tool: loader, regions, analysis, fitting, transforms, verification, report
+src/smolanything/   core tool: loader, regions, analysis, fitting, transforms, verification, report
 tests/                      unit tests on small ONNX graphs generated in code, plus release checks
 examples/<name>/            one directory per example: scripts, study/, gitignored models/ and data/
 .github/workflows/          CI: tests and plugin validation
@@ -336,8 +336,8 @@ Python 3.13, managed with **uv** (always: `uv sync` to set up, `uv run` to run, 
 ## 11. Milestones
 
 1. **M1: loader and regions.** Load, fix shapes, simplify, check outputs are unchanged, find regions. Tests on generated graphs (MLP, residual MLP, small residual CNN). On DA3: 12 × 2 residual branches and 12 MLP pairs are found.
-2. **M2: analysis and report.** `lap init`, `lap analyze`, sections 1–3 of `report.md`.
-3. **M3: fitting, transforms, verification.** `lap fit`, `lap apply`, `lap evaluate`, `lap finalize`, `edits.json` replay. Calibrate the acceptance limits (§6) on DA3.
+2. **M2: analysis and report.** `smol init`, `smol analyze`, sections 1–3 of `report.md`.
+3. **M3: fitting, transforms, verification.** `smol fit`, `smol apply`, `smol evaluate`, `smol finalize`, `edits.json` replay. Calibrate the acceptance limits (§6) on DA3.
 4. **M4: skills and first LLM session.** `setup-study` and `optimize` skills, `context.md` for DA3, first full run on the DA3 example, then the first release `v0.1.0`.
 
 ## 12. Later (out of scope for v1)
@@ -346,7 +346,7 @@ Python 3.13, managed with **uv** (always: `uv sync` to set up, `uv run` to run, 
 - Attention-head reduction (needs reliable detection of attention patterns).
 - Region patterns for 1-D/3-D convolutions and `ConvTranspose` (v1 covers 2-D `Conv`, `MatMul` and `Gemm`; other ops are left unchanged).
 - Execution providers other than CUDA and CPU (e.g. DirectML, CoreML, ROCm).
-- A generic `lap calibrate` that derives the limits from the evaluation command (v1: per-study `limits`, DA3 calibration script as the reference procedure).
+- A generic `smol calibrate` that derives the limits from the evaluation command (v1: per-study `limits`, DA3 calibration script as the reference procedure).
 - Control-flow ops (`If`, `Loop`): their subgraphs are left unchanged in v1.
 - Diverse (outdoor) calibration data for the DA3 example.
 - Weighting the local error by how sensitive the rest of the network is to it.

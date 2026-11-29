@@ -2,8 +2,8 @@ import json
 
 import models
 
-from llm_assisted_pruning import report
-from llm_assisted_pruning.__main__ import main
+from smolanything import report
+from smolanything.__main__ import main
 
 
 def test_report_update_preserves_llm_sections(tmp_path):
@@ -27,7 +27,7 @@ def test_end_to_end(tmp_path, capsys):
     assert main(["analyze", str(s)]) == 0
     rep = (s / "report.md").read_text()
     assert "## 3. Per-region analysis" in rep and "Ablation error" in rep
-    regions = json.loads((s / ".lap" / "regions.json").read_text())
+    regions = json.loads((s / ".smol" / "regions.json").read_text())
     pair = next(r["id"] for r in regions if r["level"] == "pair")
     branch = next(r["id"] for r in regions if r["level"] == "branch" and pair in r["children"])
 
@@ -60,7 +60,7 @@ def test_unevaluated_outputs_guarded_and_pruned(tmp_path):
     (s / "study.json").write_text(json.dumps(cfg))
     assert main(["analyze", str(s)]) == 0
     assert "not evaluated" in (s / "report.md").read_text()
-    regions = json.loads((s / ".lap" / "regions.json").read_text())
+    regions = json.loads((s / ".smol" / "regions.json").read_text())
     side_pair = next(r["id"] for r in regions if r["level"] == "pair" and "side1" in r["main_node"])
     assert main(["fit", str(s), side_pair, "width=12"]) == 1  # refused: cannot be verified
     assert main(["finalize", str(s)]) == 0
@@ -69,8 +69,8 @@ def test_unevaluated_outputs_guarded_and_pruned(tmp_path):
 
 
 def test_topological_order_of_edits(tmp_path):
-    from llm_assisted_pruning.study import Study
-    from llm_assisted_pruning.workspace import Edit, Workspace
+    from smolanything.study import Study
+    from smolanything.workspace import Edit, Workspace
 
     path, calib = models.save(models.residual_mlp(blocks=2, hidden=48), tmp_path / "m", 30)
     s = tmp_path / "study"
@@ -85,7 +85,7 @@ def test_topological_order_of_edits(tmp_path):
 def test_study_limits_configurable(tmp_path):
     import pytest
 
-    from llm_assisted_pruning.study import Study, StudyError
+    from smolanything.study import Study, StudyError
 
     path, calib = models.save(models.mlp(), tmp_path / "m", 10)
     s = tmp_path / "study"

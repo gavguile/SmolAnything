@@ -1,6 +1,6 @@
-# LLM-Assisted Pruning: Implementation Plan
+# SmolAnything: Implementation Plan
 
-> **Status:** implemented (v0.1.0). This is the plan as written before implementation; where the implementation deviated (e.g. calibrated limits of 1% / 3%, least-squares channel selection, streaming activation statistics, upstream-first refit in `lap finalize`), [design.md](design.md) is authoritative.
+> **Status:** implemented (v0.1.0). This is the plan as written before implementation; where the implementation deviated (e.g. calibrated limits of 1% / 3%, least-squares channel selection, streaming activation statistics, upstream-first refit in `smol finalize`), [design.md](design.md) is authoritative.
 
 This plan implements v1 as described in [design.md](design.md). It follows the milestones in design §11 and makes every decision needed to write the code. Like the design, it gives exactly one decision per point.
 
@@ -8,15 +8,15 @@ This plan implements v1 as described in [design.md](design.md). It follows the m
 
 Implementation planning surfaced four points where the design was ambiguous or contradictory. They are decided here and applied to design.md as well.
 
-1. **Report ownership.** `lap` writes sections 1, 2, 3 and 5 (between generated-content markers, §2.11). The LLM writes sections 4 and 6. Previously the design said tools own 2–3 only, but `lap finalize` writes section 5.
+1. **Report ownership.** `smol` writes sections 1, 2, 3 and 5 (between generated-content markers, §2.11). The LLM writes sections 4 and 6. Previously the design said tools own 2–3 only, but `smol finalize` writes section 5.
 2. **What a finding's error means.** Edits are applied sequentially, so a finding is always measured **on top of the current model**: its *error increase* is the global error of (current model + this edit) minus the global error of the current model. A finding is `verified` when its error increase on the full search split is ≤ the per-finding limit. It is `applied` when it is in `edits.json`. Previously the design measured a finding "with only this finding applied", which contradicts sequential fitting.
-3. **Sensitivity analysis scope.** `lap analyze` ablates every residual branch (on the quick subset). Per-hidden-channel ablation is too expensive (DA3 alone has 12 × 1536 hidden channels). Hidden channels are ranked by the importance score from design §5.3 instead.
+3. **Sensitivity analysis scope.** `smol analyze` ablates every residual branch (on the quick subset). Per-hidden-channel ablation is too expensive (DA3 alone has 12 × 1536 hidden channels). Hidden channels are ranked by the importance score from design §5.3 instead.
 4. **One edit per region.** An edit is rejected if it touches a node that an earlier edit already changed or removed. Removing a branch therefore makes all regions inside it unavailable. This keeps replay simple and the edit log unambiguous.
 
 ## 1. Architecture overview
 
 ```
-bin/lap ──► __main__.py (CLI) ──► commands.py
+bin/smol ──► __main__.py (CLI) ──► commands.py
                                      │
      ┌──────────────┬────────────────┼──────────────┬───────────────┐
      ▼              ▼                ▼              ▼               ▼
@@ -34,22 +34,22 @@ bin/lap ──► __main__.py (CLI) ──► commands.py
 | `context.md` | yes | model description, written by the user |
 | `report.md` | yes | the report |
 | `edits.json` | yes | the edit log |
-| `.lap/` | no (gitignored) | cache: simplified base model, current model, original outputs, region list, hashes |
+| `.smol/` | no (gitignored) | cache: simplified base model, current model, original outputs, region list, hashes |
 
-`.lap/` can always be deleted. Every command rebuilds what it needs from `study.json`, the model, the calibration data and `edits.json`.
+`.smol/` can always be deleted. Every command rebuilds what it needs from `study.json`, the model, the calibration data and `edits.json`.
 
-**The current model** is the simplified base model with all edits from `edits.json` applied. It is cached as `.lap/current.onnx` together with the hash of `edits.json` it was built from. When the hash differs, the current model is rebuilt by replay (§2.10).
+**The current model** is the simplified base model with all edits from `edits.json` applied. It is cached as `.smol/current.onnx` together with the hash of `edits.json` it was built from. When the hash differs, the current model is rebuilt by replay (§2.10).
 
 ## 2. Modules
 
-All modules live in `src/llm_assisted_pruning/`.
+All modules live in `src/smolanything/`.
 
 ### 2.1 `study.py`: study configuration and cache
 
-- `Study` dataclass: `root`, `model_path`, `calibration_dir`, `outputs` (list or `None`), `evaluate_cmd` (str or `None`), `cache_dir` (= `root/.lap`).
+- `Study` dataclass: `root`, `model_path`, `calibration_dir`, `outputs` (list or `None`), `evaluate_cmd` (str or `None`), `cache_dir` (= `root/.smol`).
 - `Study.load(root)`: reads and validates `study.json`. Unknown keys are an error. Paths are resolved relative to `root`.
-- `Study.init(root, model, calibration)`: writes `study.json`, a `context.md` template, an empty `edits.json` (`{"version": 1, "edits": []}`), and a `.gitignore` containing `.lap/`.
-- `file_hash(path)`: SHA-256, cached in `.lap/hashes.json` by path, size and mtime. For a model with external data, the hash covers the `.onnx` file and its data file.
+- `Study.init(root, model, calibration)`: writes `study.json`, a `context.md` template, an empty `edits.json` (`{"version": 1, "edits": []}`), and a `.gitignore` containing `.smol/`.
+- `file_hash(path)`: SHA-256, cached in `.smol/hashes.json` by path, size and mtime. For a model with external data, the hash covers the `.onnx` file and its data file.
 
 ### 2.2 `data.py`: calibration data and splits
 
@@ -58,7 +58,7 @@ All modules live in `src/llm_assisted_pruning/`.
 - Splits, computed once from a fixed seed (`numpy.random.default_rng(0)` permutation of `range(N)`):
   - `search`: the first `floor(0.8 · N)` indices of the permutation, `heldout`: the rest.
   - `quick`: the first `min(64, len(search))` indices of `search`.
-- Sorted index lists are stored in `.lap/splits.json` and included in the report overview (counts only).
+- Sorted index lists are stored in `.smol/splits.json` and included in the report overview (counts only).
 
 ### 2.3 `runtime.py`: ONNX Runtime
 
@@ -77,7 +77,7 @@ All modules live in `src/llm_assisted_pruning/`.
 
 ### 2.5 `loader.py`: load, fix shapes, simplify, fold
 
-`prepare_base_model(study) → .lap/base.onnx`, in this order:
+`prepare_base_model(study) → .smol/base.onnx`, in this order:
 
 1. `onnx.load(model_path)` including external data. `onnx.checker.check_model` on the path (supports external data).
 2. **Fix dynamic input dimensions.** For each graph input, take the shape of its calibration array without axis 0, prepend 1. Every dim of the input must be either symbolic or equal to that value, otherwise error with a clear message. Overwrite the input's `dim_value`s.
@@ -87,8 +87,8 @@ All modules live in `src/llm_assisted_pruning/`.
    - `Mul(y, c)` where `y` is the output of a linear op (incl. bias `Add`) with no other consumers and `c` is a constant broadcastable along the output-channel axis → scale the weight's output channels and the bias.
    - `BatchNormalization` directly after a `Conv` with no other consumers → standard BN folding.
    - Re-run step 4's equality check after folding.
-6. Shape inference, save as `.lap/base.onnx`.
-7. Compute the **original outputs** for all `search` and `heldout` samples (the evaluated outputs only) with the base model and store them in `.lap/reference.npz`. All global errors compare against these.
+6. Shape inference, save as `.smol/base.onnx`.
+7. Compute the **original outputs** for all `search` and `heldout` samples (the evaluated outputs only) with the base model and store them in `.smol/reference.npz`. All global errors compare against these.
 
 ### 2.6 `regions.py`: region detection
 
@@ -118,7 +118,7 @@ All modules live in `src/llm_assisted_pruning/`.
 - Fields: `add_node`, `skip` (T), `branch_output`.
 - Nested branches are allowed and get their own regions.
 
-**IDs and order:** regions are sorted by the topological position of their output tensor, then by level (`linear`, `pair`, `branch`), and numbered `R001`, `R002`, …. They are computed once from `base.onnx` and stored in `.lap/regions.json`. IDs therefore stay stable as long as the base model does.
+**IDs and order:** regions are sorted by the topological position of their output tensor, then by level (`linear`, `pair`, `branch`), and numbered `R001`, `R002`, …. They are computed once from `base.onnx` and stored in `.smol/regions.json`. IDs therefore stay stable as long as the base model does.
 
 **Coverage:** the report lists the fraction of all parameters that lie in at least one linear region.
 
@@ -167,7 +167,7 @@ Each transform takes the current `Graph`, a region and parameters. It captures w
 2. `U_r = principal_directions(Y, r)`.
 3. Fit the first op on X → `(Y − mean(Y)) U_r` with `ridge` (weights `W₁`, bias `b₁`).
 4. Second op: weight `U_rᵀ`, bias `mean(Y)`.
-5. MatMul/Gemm: replace by `MatMul(x, W₁) + b₁ → MatMul(·, U_rᵀ) + mean(Y)`. Conv: replace by `Conv(k×k, r outputs, original padding/stride/dilation) → Conv(1×1)`. New nodes are named `<original>/lap_lowrank_1` and `/lap_lowrank_2`.
+5. MatMul/Gemm: replace by `MatMul(x, W₁) + b₁ → MatMul(·, U_rᵀ) + mean(Y)`. Conv: replace by `Conv(k×k, r outputs, original padding/stride/dilation) → Conv(1×1)`. New nodes are named `<original>/smol_lowrank_1` and `/smol_lowrank_2`.
 
 **Validation after every transform:** `onnx.checker.check_model`, shape inference, and one test run on one sample. Any failure raises; the caller discards the new graph.
 
@@ -195,12 +195,12 @@ Each transform takes the current `Graph`, a region and parameters. It captures w
 ### 2.11 `report.py`: report.md
 
 - Sections are delimited by HTML comment markers that the LLM must not touch:
-  `<!-- lap:begin 2 -->` … `<!-- lap:end 2 -->`. `lap` replaces only the content between its own markers (sections 1, 2, 3, 5). Everything else (sections 4, 6, free text) is preserved byte for byte.
-- If `report.md` does not exist, `lap analyze` creates it from a template with all six section headings, the markers, and empty LLM sections with a short instruction comment each.
+  `<!-- smol:begin 2 -->` … `<!-- smol:end 2 -->`. `smol` replaces only the content between its own markers (sections 1, 2, 3, 5). Everything else (sections 4, 6, free text) is preserved byte for byte.
+- If `report.md` does not exist, `smol analyze` creates it from a template with all six section headings, the markers, and empty LLM sections with a short instruction comment each.
 - **Section 1 (Overview):** model path, base model hash, calibration hash, sample counts (search / held-out / quick), execution provider, tool version and git commit (if the plugin root is a git checkout), parameter count and MACs of base and current model, current global error.
 - **Section 2 (Network map):** one table row per region: ID, level, main node, op types, shape summary, parameters, status (`available`, `edited by E00x`, `unavailable: inside removed R00x`).
 - **Section 3 (Per-region analysis):** one table per level. Linear: weight norm percentiles, effective rank at 99% energy, input coverage. Pair: hidden RMS percentiles, number of channels holding 50% / 90% / 99% of total importance, coverage. Branch: branch-to-skip norm ratio, ablation error increase (quick subset).
-- **Section 5 (Combined result):** written by `lap finalize` (§3).
+- **Section 5 (Combined result):** written by `smol finalize` (§3).
 - Numbers are formatted with 4 significant digits; tables are capped at 200 rows per level (longest first: by parameters), with a note when truncated.
 
 ### 2.12 `metrics.py`
@@ -225,17 +225,17 @@ All commands print compact, plain-text results meant to be read by the LLM, and 
 
 | Command | Steps |
 |---|---|
-| `lap init <study> --model <path> --calibration <dir>` | `Study.init` |
-| `lap analyze <study>` | prepare base model (§2.5), detect regions (§2.6), analysis (§2.13), write report sections 1–3 |
-| `lap fit <study> <region> <replacement> [--full]` | build current model, apply the transform to a copy, print local error, error increase (quick subset, or full search split with `--full`), parameter and MAC savings, coverage. Changes nothing |
-| `lap apply <study> <region> <replacement> --finding <F-id>` | like `fit --full`; if the error increase ≤ per-finding limit, append to `edits.json`, save `.lap/current.onnx`, update report sections 1–2; otherwise print the result and exit 1 |
-| `lap evaluate <study> [--quick]` | global error of the current model |
-| `lap finalize <study>` | final check (§3), write `optimized.onnx` into the study directory (gitignored via `*.onnx` in the study `.gitignore`), write report sections 1, 2, 5 |
-| `lap undo <study> <E-id>` | remove an edit and every later edit from `edits.json` (later edits depend on it), rebuild the current model. Printed so the LLM can re-apply the later ones if wanted |
+| `smol init <study> --model <path> --calibration <dir>` | `Study.init` |
+| `smol analyze <study>` | prepare base model (§2.5), detect regions (§2.6), analysis (§2.13), write report sections 1–3 |
+| `smol fit <study> <region> <replacement> [--full]` | build current model, apply the transform to a copy, print local error, error increase (quick subset, or full search split with `--full`), parameter and MAC savings, coverage. Changes nothing |
+| `smol apply <study> <region> <replacement> --finding <F-id>` | like `fit --full`; if the error increase ≤ per-finding limit, append to `edits.json`, save `.smol/current.onnx`, update report sections 1–2; otherwise print the result and exit 1 |
+| `smol evaluate <study> [--quick]` | global error of the current model |
+| `smol finalize <study>` | final check (§3), write `optimized.onnx` into the study directory (gitignored via `*.onnx` in the study `.gitignore`), write report sections 1, 2, 5 |
+| `smol undo <study> <E-id>` | remove an edit and every later edit from `edits.json` (later edits depend on it), rebuild the current model. Printed so the LLM can re-apply the later ones if wanted |
 
-`lap undo` is added to the design's command list: the `optimize` skill needs a way to drop findings, and `lap finalize` uses the same mechanism.
+`smol undo` is added to the design's command list: the `optimize` skill needs a way to drop findings, and `smol finalize` uses the same mechanism.
 
-## 3. Final check (`lap finalize`)
+## 3. Final check (`smol finalize`)
 
 1. Rebuild the current model by replay.
 2. Global error on the **held-out** split. If it is above the combined limit: drop the applied finding with the lowest potential (design §5.7) and replay without it. Repeat until the limit holds. Every dropped finding is printed; the LLM sets its status back to `verified` in section 4.
@@ -248,21 +248,21 @@ Both skills live in `skills/<name>/SKILL.md` with `name` and `description` front
 
 **`setup-study`:**
 1. Ask the user for the model path, the calibration directory and the outputs that matter. Check that the calibration directory has one `.npy` per model input.
-2. `lap init`.
+2. `smol init`.
 3. Write `context.md` together with the user: task, inputs, outputs and what accuracy means for them, known architecture facts.
 4. Optionally configure `evaluate`.
 5. Commit the study files.
 
 **`optimize`:**
-- Start: read `context.md` and `report.md`. If the report doesn't exist or the model changed, run `lap analyze`. Record the session start and the LLM model in section 6.
+- Start: read `context.md` and `report.md`. If the report doesn't exist or the model changed, run `smol analyze`. Record the session start and the LLM model in section 6.
 - Loop:
   1. Pick a candidate from the signals, with a stated reason. Add it to section 4 as `proposed` with a new `F`-ID.
-  2. `lap fit … ` (quick); if promising, `lap fit … --full`. Update the finding: local error, error increase, savings, confidence, status `verified` or `rejected`.
-  3. For verified findings: `lap apply … --finding F…`. Status `applied`.
+  2. `smol fit … ` (quick); if promising, `smol fit … --full`. Update the finding: local error, error increase, savings, confidence, status `verified` or `rejected`.
+  3. For verified findings: `smol apply … --finding F…`. Status `applied`.
   4. Add a one-line entry to section 6 for every experiment.
   5. Commit the study (`report.md`, `edits.json`) with a message summarizing the iteration.
-- Stop when no remaining candidate looks promising, then `lap finalize`, update statuses of dropped findings, commit.
-- Rules stated in the skill: never edit inside `lap:` markers; never delete findings; every decision gets a reason; prefer candidates with large savings and strong combined signals; do not apply findings with `low` confidence without saying why.
+- Stop when no remaining candidate looks promising, then `smol finalize`, update statuses of dropped findings, commit.
+- Rules stated in the skill: never edit inside `smol:` markers; never delete findings; every decision gets a reason; prefer candidates with large savings and strong combined signals; do not apply findings with `low` confidence without saying why.
 
 ## 5. Tests
 
@@ -297,22 +297,22 @@ Each milestone ends with all tests green, CI green, a commit and a push.
 2. `loader.py` steps 1–6 (reference outputs come in M3).
 3. `regions.py`.
 4. Test models generator (`tests/models.py`), `test_loader.py`, `test_regions.py`.
-5. Temporary command `lap regions <study>` that prints the region list (removed again in M2, when `lap analyze` covers it).
-6. **DA3 check:** create `examples/depth_anything_v3/study/` with `lap init`. The loader simplifies the model and the outputs match; regions include 12 MLP pairs (fc1 → GELU → fc2) and 24 residual branches in the backbone. If not, adjust the patterns (generically) before moving on.
+5. Temporary command `smol regions <study>` that prints the region list (removed again in M2, when `smol analyze` covers it).
+6. **DA3 check:** create `examples/depth_anything_v3/study/` with `smol init`. The loader simplifies the model and the outputs match; regions include 12 MLP pairs (fc1 → GELU → fc2) and 24 residual branches in the backbone. If not, adjust the patterns (generically) before moving on.
 
 ### M2: analysis and report
 
 1. `metrics.py` (params, MACs), `fitting.coverage`, `activations.py` (without unfolding first, then Conv unfolding).
 2. `analysis.py`, `report.py`.
-3. `lap init`, `lap analyze`; remove `lap regions`.
+3. `smol init`, `smol analyze`; remove `smol regions`.
 4. `test_report.py`, Conv-related cases in `test_regions.py`.
-5. **DA3 check:** `lap analyze` on the DA3 study finishes in under 10 minutes on the GPU, and `report.md` sections 1–3 are readable and plausible (e.g. branch ablation errors vary across blocks).
+5. **DA3 check:** `smol analyze` on the DA3 study finishes in under 10 minutes on the GPU, and `report.md` sections 1–3 are readable and plausible (e.g. branch ablation errors vary across blocks).
 
 ### M3: fitting, transforms, verification
 
 1. `fitting.py` (ridge, importance, principal directions), reference outputs in `loader.py` step 7.
 2. `transforms.py`, `edits.py`, `metrics.global_error`.
-3. `lap fit`, `lap apply`, `lap evaluate`, `lap undo`, `lap finalize`.
+3. `smol fit`, `smol apply`, `smol evaluate`, `smol undo`, `smol finalize`.
 4. `test_fitting.py`, `test_transforms.py`, `test_edits.py`, `test_cli.py`.
 5. **Calibrate the acceptance limits** on DA3: apply a sweep of single edits (every branch removed, width 50% / 75% for every pair, rank 50% for qkv and fc layers), record global error and ground-truth AbsRel change from `evaluate.py` for each. Per-finding limit = the largest global error whose AbsRel change is ≤ 0.001 (≈ 1% of the baseline 0.107); combined limit = the same for ≤ 0.005. Write both numbers and the sweep summary into design §6.
 6. Commit `study.json` for DA3 with `evaluate` configured.
@@ -323,11 +323,11 @@ Each milestone ends with all tests green, CI green, a commit and a push.
 2. `examples/depth_anything_v3/study/context.md`.
 3. Load the plugin locally (`claude --plugin-dir .`) and run `optimize` on the DA3 study until it stops by itself.
 4. Review the report together: are findings plausible, is the reasoning useful, is the report readable? Fix what isn't.
-5. Update README (usage), bump nothing (already 0.1.0), `claude plugin tag --push` → release `llm-assisted-pruning--v0.1.0`.
+5. Update README (usage), bump nothing (already 0.1.0), `claude plugin tag --push` → release `smolanything--v0.1.0`.
 
 ## 7. Definition of done for v1
 
 - All tests and CI green; `claude plugin validate --strict` passes.
-- The plugin installs from the marketplace on a clean machine with only Claude Code and uv, and `lap --version` works.
+- The plugin installs from the marketplace on a clean machine with only Claude Code and uv, and `smol --version` works.
 - The DA3 study contains a complete `report.md` with findings, a combined result within the calibrated limit on the held-out split, and ground-truth AbsRel of original vs optimized model from `evaluate.py`.
 - No model-specific code outside `examples/`.

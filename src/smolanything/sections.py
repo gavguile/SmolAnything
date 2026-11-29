@@ -21,7 +21,7 @@ def tool_version() -> str:
                                     capture_output=True, text=True, timeout=5).stdout.strip()
         except Exception:  # noqa: BLE001
             commit = ""
-    return f"lap {__version__}" + (f" (commit {commit})" if commit else "")
+    return f"smol {__version__}" + (f" (commit {commit})" if commit else "")
 
 
 def overview(ws, notes: dict, cur: Graph, err_search: float, err_heldout: float | None = None) -> str:
@@ -67,7 +67,7 @@ def overview(ws, notes: dict, cur: Graph, err_search: float, err_heldout: float 
         lines.append(f"- **Not evaluated:** outputs {', '.join(f'`{o}`' for o in unevaluated)}. {big(p0 - p_eval)} "
                      f"parameters ({pct((p0 - p_eval) / p0)}) only serve these outputs; regions there are marked "
                      "`not evaluated` and cannot be edited. `prune_unevaluated_outputs: true` in study.json makes "
-                     "`lap finalize` export only the evaluated outputs" + (" (enabled)." if s.prune_unevaluated_outputs else "."))
+                     "`smol finalize` export only the evaluated outputs" + (" (enabled)." if s.prune_unevaluated_outputs else "."))
     lines += [
         "",
         table(["", "Base", "Current", "Saved"], rows),

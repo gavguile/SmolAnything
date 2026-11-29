@@ -36,11 +36,11 @@ Template:
 
 
 def begin(n: int) -> str:
-    return f"<!-- lap:begin {n} -->"
+    return f"<!-- smol:begin {n} -->"
 
 
 def end(n: int) -> str:
-    return f"<!-- lap:end {n} -->"
+    return f"<!-- smol:end {n} -->"
 
 
 def template(title: str) -> str:

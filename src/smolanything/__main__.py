@@ -1,17 +1,17 @@
-"""Command-line tool `lap` (called through bin/lap)."""
+"""Command-line tool `smol` (called through bin/smol)."""
 
 from __future__ import annotations
 
 import argparse
 import sys
 
-from llm_assisted_pruning import __version__
+from smolanything import __version__
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="lap", description="Find and optimize parts of an ONNX model that can be "
+    p = argparse.ArgumentParser(prog="smol", description="Find and optimize parts of an ONNX model that can be "
                                 "approximated, simplified or removed.")
-    p.add_argument("--version", action="version", version=f"lap {__version__}")
+    p.add_argument("--version", action="version", version=f"smol {__version__}")
     sub = p.add_subparsers(dest="command", required=True)
 
     s = sub.add_parser("init", help="create a study directory")
@@ -49,12 +49,12 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    from llm_assisted_pruning import commands as C
-    from llm_assisted_pruning.study import StudyError
-    from llm_assisted_pruning.transforms import TransformError
-    from llm_assisted_pruning.workspace import WorkspaceError
-    from llm_assisted_pruning.loader import LoaderError
-    from llm_assisted_pruning.data import DataError
+    from smolanything import commands as C
+    from smolanything.study import StudyError
+    from smolanything.transforms import TransformError
+    from smolanything.workspace import WorkspaceError
+    from smolanything.loader import LoaderError
+    from smolanything.data import DataError
 
     try:
         if args.command == "init":

@@ -1,6 +1,6 @@
 """Side-by-side depth maps of the original and the optimized DA3-Small on NYUv2 test images.
 
-Usage (after `lap finalize` on the example study):
+Usage (after `smol finalize` on the example study):
     uv run --group examples examples/depth_anything_v3/make_figure.py [--out figures/comparison.jpg]
 """
 

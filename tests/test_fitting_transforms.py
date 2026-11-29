@@ -4,12 +4,12 @@ import models
 import numpy as np
 import pytest
 
-from llm_assisted_pruning import metrics, runtime
-from llm_assisted_pruning import transforms as T
-from llm_assisted_pruning.data import Calibration
-from llm_assisted_pruning.fitting import coverage, principal_directions, relative_error, ridge
-from llm_assisted_pruning.loader import prepare_base_model
-from llm_assisted_pruning.regions import detect_regions
+from smolanything import metrics, runtime
+from smolanything import transforms as T
+from smolanything.data import Calibration
+from smolanything.fitting import coverage, principal_directions, relative_error, ridge
+from smolanything.loader import prepare_base_model
+from smolanything.regions import detect_regions
 
 
 # ------------------------------------------------------------------ fitting
@@ -124,7 +124,7 @@ def test_wrong_level_and_bad_rank_rejected(tmp_path):
 
 
 def test_select_channels_finds_informative_channels():
-    from llm_assisted_pruning.fitting import select_channels
+    from smolanything.fitting import select_channels
 
     rng = np.random.default_rng(0)
     X = rng.normal(size=(3000, 12))

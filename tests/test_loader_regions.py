@@ -5,10 +5,10 @@ import numpy as np
 import onnx
 import pytest
 
-from llm_assisted_pruning import runtime
-from llm_assisted_pruning.data import Calibration
-from llm_assisted_pruning.loader import LoaderError, prepare_base_model
-from llm_assisted_pruning.regions import detect_regions
+from smolanything import runtime
+from smolanything.data import Calibration
+from smolanything.loader import LoaderError, prepare_base_model
+from smolanything.regions import detect_regions
 
 
 def _prepare(model, tmp_path, n=12):
@@ -91,7 +91,7 @@ def test_float16_model_keeps_precision(tmp_path):
     """Fitted weights are written in the model's own precision."""
     from onnx import numpy_helper
 
-    from llm_assisted_pruning import transforms as T
+    from smolanything import transforms as T
 
     model = models.mlp()
     for t in model.graph.initializer:
