@@ -10,6 +10,26 @@ import onnx
 from onnx import numpy_helper, shape_inference
 
 
+SKELETON_MIN_ELEMENTS = 1024  # smaller initializers keep their values (shape computations may need them)
+PROTO_LIMIT = 1_800_000_000  # protobuf messages cannot exceed 2 GB
+
+
+def skeleton(model: onnx.ModelProto) -> onnx.ModelProto:
+    """Copy of the model whose large initializers carry shape and type but no data. Shape inference only needs
+    that, and it works for models above the 2 GB protobuf limit."""
+    m = onnx.ModelProto()
+    m.CopyFrom(model)
+    for t in m.graph.initializer:
+        if int(np.prod(t.dims)) > SKELETON_MIN_ELEMENTS:
+            for f in ("raw_data", "float_data", "int32_data", "int64_data", "double_data", "uint64_data"):
+                t.ClearField(f)
+            del t.external_data[:]
+            t.data_location = onnx.TensorProto.EXTERNAL
+            e = t.external_data.add()
+            e.key, e.value = "location", "__lap_skeleton__"
+    return m
+
+
 class Graph:
     def __init__(self, model: onnx.ModelProto):
         self.model = model
@@ -155,7 +175,7 @@ class Graph:
     # ----------------------------------------------------------------- shapes
     def infer(self) -> None:
         del self.model.graph.value_info[:]
-        inferred = shape_inference.infer_shapes(self.model, strict_mode=False, data_prop=True)
+        inferred = shape_inference.infer_shapes(skeleton(self.model), strict_mode=False, data_prop=True)
         self.model.graph.value_info.extend(inferred.graph.value_info)
         self._shapes = None
         self._value_infos = None
@@ -202,6 +222,11 @@ class Graph:
         if any(not d.HasField("dim_value") for d in dims):
             return None
         return tuple(d.dim_value for d in dims)
+
+    def check(self) -> None:
+        """ONNX checker. Models above the protobuf limit are validated by running them instead."""
+        if self.model.ByteSize() < PROTO_LIMIT:
+            onnx.checker.check_model(self.model, full_check=False)
 
     def save(self, path: Path) -> None:
         path = Path(path)

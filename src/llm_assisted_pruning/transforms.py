@@ -70,19 +70,13 @@ class FitContext:
     max_rows: int = MAX_ROWS
     cache: dict = field(default_factory=dict)  # captured (X, Y) per region, reused across sizes
 
-    def capture(self, cur: Graph, region: Region, lo: LinearOp, x_tensor: str, y_tensor: str):
+    def stats(self, cur: Graph, region: Region, lo: LinearOp, x_tensor: str, y_tensor: str):
+        """Regression statistics of (X from the current model → Y from the base model) and the stored Y,
+        cached per region so several sizes share one capture."""
         key = (region.id, x_tensor, y_tensor, id(cur))
         if key not in self.cache:
-            self.cache[key] = act.capture_xy(cur, self.base, lo, x_tensor, y_tensor, self.calib, self.indices,
-                                             self.max_rows, _seed(region))
-        return self.cache[key]
-
-    def stats(self, cur: Graph, region: Region, lo: LinearOp, x_tensor: str, y_tensor: str):
-        """Regression statistics of the captured (X, Y), cached like the capture."""
-        key = ("stats", region.id, x_tensor, y_tensor, id(cur))
-        if key not in self.cache:
-            X, Y = self.capture(cur, region, lo, x_tensor, y_tensor)
-            self.cache[key] = stats(X, Y)
+            self.cache[key] = act.capture_stats(cur, self.base, lo, x_tensor, y_tensor, self.calib, self.indices,
+                                                self.max_rows, _seed(region))
         return self.cache[key]
 
 
@@ -130,8 +124,9 @@ def set_linear(g: Graph, lo: LinearOp, W: np.ndarray, b: np.ndarray, kernel: tup
     else:
         kh, kw = kernel or lo.kernel
         native = W.T.reshape(out, -1, kh, kw)
-    node.input[1] = g.add_init(native.astype(np.float32), lo.weight + "_lap")
-    b32 = b.astype(np.float32).reshape(-1)
+    dt = g.const(lo.weight).dtype  # keep the model's precision (float32, float16, …)
+    node.input[1] = g.add_init(native.astype(dt), lo.weight + "_lap")
+    b32 = b.astype(dt).reshape(-1)
     if lo.kind in ("gemm", "conv"):
         name = g.add_init(b32, (lo.bias or lo.weight) + "_lap_b")
         while len(node.input) < 3:
@@ -169,7 +164,7 @@ def _seed(region: Region) -> int:
 def _finalize(g: Graph) -> None:
     g.eliminate_dead_nodes()
     g.infer()
-    onnx.checker.check_model(g.model, full_check=False)
+    g.check()
 
 
 # ------------------------------------------------------------------ remove
@@ -193,7 +188,7 @@ def fit_width(cur: Graph, region: Region, spec: Spec, ctx: FitContext) -> Fitted
     a = _linear(cur, region.info["a"])
     b = _linear(cur, region.info["b"])
     hidden = a.out_features
-    S = ctx.stats(cur, region, b, region.info["hidden_tensor"], b.output)
+    S, _ = ctx.stats(cur, region, b, region.info["hidden_tensor"], b.output)
     kk = int(np.prod(b.kernel)) if b.kind == "conv" else 1
     Wb = get_w(cur, b)
     w_norm = np.linalg.norm(Wb.reshape(hidden, kk, -1), axis=(1, 2))
@@ -263,10 +258,10 @@ def _rank_ok(lo: LinearOp, r: int) -> None:
 def fit_rank(cur: Graph, region: Region, spec: Spec, ctx: FitContext) -> Fitted:
     lo = _linear(cur, region.main_node)
     _rank_ok(lo, spec.k)
-    S = ctx.stats(cur, region, lo, lo.input, lo.output)
+    S, Y = ctx.stats(cur, region, lo, lo.input, lo.output)
     key = ("ygram", region.id, id(cur))
     if key not in ctx.cache:
-        ctx.cache[key] = gram(ctx.capture(cur, region, lo, lo.input, lo.output)[1])
+        ctx.cache[key] = gram(Y)
     Cyy, mu, _ = ctx.cache[key]
     vals, vecs = np.linalg.eigh(Cyy)
     U = vecs[:, np.argsort(vals)[::-1][: spec.k]]
@@ -282,16 +277,17 @@ def fit_rank(cur: Graph, region: Region, spec: Spec, ctx: FitContext) -> Fitted:
 def apply_rank(g: Graph, region: Region, fitted: Fitted) -> None:
     lo = _linear(g, region.main_node)
     node = g.node_by_name[lo.node]
+    dt = g.const(lo.weight).dtype  # keep the model's precision
     W1, b1, U, mu = (fitted.arrays[k] for k in ("W1", "b1", "U", "mu"))
     r = W1.shape[1]
     base = lo.node
     t1 = g.unique_name(base + "/lap_lowrank_1_out")
     if lo.kind == "conv":
         kh, kw = lo.kernel
-        w1 = g.add_init(W1.T.reshape(r, -1, kh, kw).astype(np.float32), lo.weight + "_lap_r1")
-        b1n = g.add_init(b1.astype(np.float32), lo.weight + "_lap_r1_b")
-        w2 = g.add_init(U.reshape(U.shape[0], r, 1, 1).astype(np.float32), lo.weight + "_lap_r2")
-        b2n = g.add_init(mu.astype(np.float32), lo.weight + "_lap_r2_b")
+        w1 = g.add_init(W1.T.reshape(r, -1, kh, kw).astype(dt), lo.weight + "_lap_r1")
+        b1n = g.add_init(b1.astype(dt), lo.weight + "_lap_r1_b")
+        w2 = g.add_init(U.reshape(U.shape[0], r, 1, 1).astype(dt), lo.weight + "_lap_r2")
+        b2n = g.add_init(mu.astype(dt), lo.weight + "_lap_r2_b")
         keep_attrs = [a for a in node.attribute if a.name in ("pads", "strides", "dilations", "kernel_shape")]
         c1 = helper.make_node("Conv", [lo.input, w1, b1n], [t1], name=g.unique_name(base + "/lap_lowrank_1"))
         c1.attribute.extend(keep_attrs)
@@ -299,10 +295,10 @@ def apply_rank(g: Graph, region: Region, fitted: Fitted) -> None:
                               kernel_shape=[1, 1])
         new = [c1, c2]
     else:
-        w1 = g.add_init(W1.astype(np.float32), lo.weight + "_lap_r1")
-        b1n = g.add_init(b1.astype(np.float32), lo.weight + "_lap_r1_b")
-        w2 = g.add_init(U.T.astype(np.float32), lo.weight + "_lap_r2")
-        b2n = g.add_init(mu.astype(np.float32), lo.weight + "_lap_r2_b")
+        w1 = g.add_init(W1.astype(dt), lo.weight + "_lap_r1")
+        b1n = g.add_init(b1.astype(dt), lo.weight + "_lap_r1_b")
+        w2 = g.add_init(U.T.astype(dt), lo.weight + "_lap_r2")
+        b2n = g.add_init(mu.astype(dt), lo.weight + "_lap_r2_b")
         t2 = g.unique_name(base + "/lap_lowrank_1b_out")
         t3 = g.unique_name(base + "/lap_lowrank_2_out")
         new = [

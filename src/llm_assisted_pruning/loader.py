@@ -128,7 +128,8 @@ def _scale_linear(g: Graph, lo, s: np.ndarray, shift: np.ndarray | None = None) 
         w = w * (s[:, None] if attr(node, "transB", 0) else s[None, :])
     else:
         w = w * s[:, None, None, None]
-    g.private_init(node, 1, w.astype(np.float32))
+    dt = g.const(lo.weight).dtype
+    g.private_init(node, 1, w.astype(dt))
     if lo.bias is not None:
         b = g.const(lo.bias).astype(np.float64).reshape(-1)
         if b.size == 1:
@@ -137,15 +138,15 @@ def _scale_linear(g: Graph, lo, s: np.ndarray, shift: np.ndarray | None = None) 
         bias_holder = g.node_by_name[lo.bias_node] if lo.bias_node else node
         idx = list(bias_holder.input).index(lo.bias)
         shape = tuple(g.inits[lo.bias].dims)
-        g.private_init(bias_holder, idx, b.reshape(shape if int(np.prod(shape)) == b.size else (-1,)).astype(np.float32))
+        g.private_init(bias_holder, idx, b.reshape(shape if int(np.prod(shape)) == b.size else (-1,)).astype(dt))
     elif shift is not None and np.any(shift != 0):
         if lo.kind == "conv":
-            name = g.add_init(shift.astype(np.float32), lo.weight + "_bias")
+            name = g.add_init(shift.astype(dt), lo.weight + "_bias")
             while len(node.input) < 3:
                 node.input.append("")
             node.input[2] = name
         elif lo.kind == "gemm":
-            name = g.add_init(shift.astype(np.float32), lo.weight + "_bias")
+            name = g.add_init(shift.astype(dt), lo.weight + "_bias")
             while len(node.input) < 3:
                 node.input.append("")
             node.input[2] = name
@@ -328,7 +329,7 @@ def prepare_base_model(model_path: Path, calib: Calibration, quick: list[int]) -
     g.eliminate_dead_nodes()
     g.infer()
     diff_fold = verify_same(ref_session, g, calib, verify_idx, out_names, "folding") if n_folded else diff_simplify
-    onnx.checker.check_model(g.model, full_check=False)
+    g.check()
     notes = {
         "simplification": how,
         "folded_ops": n_folded,

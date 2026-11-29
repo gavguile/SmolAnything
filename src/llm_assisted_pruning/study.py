@@ -13,7 +13,11 @@ REPORT = "report.md"
 EDITS = "edits.json"
 CACHE = ".lap"
 
-KNOWN_KEYS = {"model", "calibration", "outputs", "evaluate", "prune_unevaluated_outputs"}
+KNOWN_KEYS = {"model", "calibration", "outputs", "evaluate", "prune_unevaluated_outputs", "limits"}
+# Default acceptance limits (global error, design §6), calibrated on the DA3 example. Studies can override them
+# with "limits": {"finding": …, "combined": …} in study.json, e.g. after calibrating against their own task metric.
+DEFAULT_FINDING_LIMIT = 0.01
+DEFAULT_COMBINED_LIMIT = 0.03
 
 CONTEXT_TEMPLATE = """# Model context
 
@@ -49,6 +53,8 @@ class Study:
     outputs: list[str] | None
     evaluate_cmd: str | None
     prune_unevaluated_outputs: bool = False
+    finding_limit: float = 0.01
+    combined_limit: float = 0.03
 
     @property
     def cache_dir(self) -> Path:
@@ -89,7 +95,14 @@ class Study:
         prune = cfg.get("prune_unevaluated_outputs", False)
         if not isinstance(prune, bool):
             raise StudyError("'prune_unevaluated_outputs' must be true or false")
-        return cls(root, model, calib, outputs, cfg.get("evaluate"), prune)
+        limits = cfg.get("limits", {})
+        if not isinstance(limits, dict) or set(limits) - {"finding", "combined"}:
+            raise StudyError("'limits' must be an object with optional keys 'finding' and 'combined'")
+        finding = float(limits.get("finding", DEFAULT_FINDING_LIMIT))
+        combined = float(limits.get("combined", DEFAULT_COMBINED_LIMIT))
+        if not (0 < finding <= combined):
+            raise StudyError("limits must satisfy 0 < finding ≤ combined")
+        return cls(root, model, calib, outputs, cfg.get("evaluate"), prune, finding, combined)
 
     @classmethod
     def init(cls, root: str | Path, model: str | Path, calibration: str | Path) -> Study:

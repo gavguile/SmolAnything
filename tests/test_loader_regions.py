@@ -68,3 +68,42 @@ def test_region_ids_stable_and_nested(tmp_path):
     pairs = {r.id for r in a if r.level == "pair"}
     for br in branches:
         assert pairs & set(br.children), "each MLP branch contains its pair"
+
+
+def test_inputs_without_batch_axis(tmp_path):
+    """A model input without batch axis: calibration samples are stacked along a new axis 0."""
+    b = models.Builder(7)
+    y = b.linear(b.op("Relu", [b.linear("x", 16, 32, "fc1")]), 32, 16, "fc2")
+    model = b.model([10, 16], y)
+    path = tmp_path / "model.onnx"
+    onnx.save(model, str(path))
+    (tmp_path / "calib").mkdir()
+    np.save(tmp_path / "calib" / "x.npy", np.random.default_rng(0).normal(size=(8, 10, 16)).astype(np.float32))
+    calib = Calibration(tmp_path / "calib", ["x"], {"x": 2})
+    assert calib.sample(3)["x"].shape == (10, 16)
+    g, _ = prepare_base_model(path, calib, calib.splits().quick)
+    assert {r.level for r in detect_regions(g)} == {"linear", "pair"}
+    with pytest.raises(Exception):
+        Calibration(tmp_path / "calib", ["x"], {"x": 4})
+
+
+def test_float16_model_keeps_precision(tmp_path):
+    """Fitted weights are written in the model's own precision."""
+    from onnx import numpy_helper
+
+    from llm_assisted_pruning import transforms as T
+
+    model = models.mlp()
+    for t in model.graph.initializer:
+        t.CopyFrom(numpy_helper.from_array(numpy_helper.to_array(t).astype(np.float16), t.name))
+    model.graph.input[0].type.tensor_type.elem_type = onnx.TensorProto.FLOAT16
+    model.graph.output[0].type.tensor_type.elem_type = onnx.TensorProto.FLOAT16
+    path, calib_dir = models.save(model, tmp_path, 20)
+    np.save(calib_dir / "x.npy", np.load(calib_dir / "x.npy").astype(np.float16))
+    calib = Calibration(calib_dir, ["x"])
+    g, _ = prepare_base_model(path, calib, calib.splits().quick)
+    pair = next(r for r in detect_regions(g) if r.level == "pair")
+    fitted = T.fit(g, pair, T.Spec.parse("width=24"), T.FitContext(calib, calib.splits().search, g))
+    T.apply(g, pair, fitted)
+    assert {t.data_type for t in g.model.graph.initializer if len(t.dims) >= 1} == {onnx.TensorProto.FLOAT16}
+    assert runtime.make_session(g.model).run(None, calib.sample(0))[0].dtype == np.float16

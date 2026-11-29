@@ -11,7 +11,7 @@ import time
 from . import metrics, report, sections
 from . import transforms as T
 from .study import Study
-from .workspace import COMBINED_LIMIT, FINDING_LIMIT, Edit, Workspace, chain_key
+from .workspace import Edit, Workspace, chain_key
 
 EVAL_TIMEOUT = 3600
 
@@ -125,14 +125,14 @@ class _Trial:
         return fitted, cand, g2
 
 
-def _ok(cand: Edit) -> bool:
-    return cand.error_increase <= FINDING_LIMIT and (cand.params_saved > 0 or cand.macs_saved > 0)
+def _ok(ws: Workspace, cand: Edit) -> bool:
+    return cand.error_increase <= ws.study.finding_limit and (cand.params_saved > 0 or cand.macs_saved > 0)
 
 
 def _print_header(tr: _Trial) -> None:
     split = "search split" if tr.full else "quick subset"
     say(f"{tr.region.id} ({tr.region.level} `{tr.region.main_node}`), {split}; current global error "
-        f"{report.pct(tr.err_cur)}; per-finding limit {report.pct(FINDING_LIMIT)}")
+        f"{report.pct(tr.err_cur)}; per-finding limit {report.pct(tr.ws.study.finding_limit)}")
 
 
 def _print_table(ws: Workspace, rows: list[tuple[T.Fitted, Edit]]) -> None:
@@ -143,7 +143,7 @@ def _print_table(ws: Workspace, rows: list[tuple[T.Fitted, Edit]]) -> None:
         table.append([c.replacement, report.fmt(c.local_error), report.pct(c.global_error_after),
                       report.pct(c.error_increase), f"{report.big(c.params_saved)} ({report.pct(c.params_saved / p_base)})",
                       f"{report.big(c.macs_saved)} ({report.pct(c.macs_saved / m_base)})",
-                      f"{per:,.0f}k", "yes" if _ok(c) else "NO"])
+                      f"{per:,.0f}k", "yes" if _ok(ws, c) else "NO"])
     say(report.table(["Replacement", "Local error", "Global error", "Increase", "Params saved", "MACs saved",
                       "Params per 1% error", "Within limit"], table))
 
@@ -184,7 +184,7 @@ def cmd_apply(study_dir: str, region_id: str, replacement: str, finding: str) ->
     _print_header(tr)
     fitted, cand, g2 = tr.run(specs[0])
     _print_table(ws, [(fitted, cand)])
-    if not _ok(cand):
+    if not _ok(ws, cand):
         say("REJECTED: error increase above the limit or no savings. Nothing changed.")
         return 1
     cand.finding = finding
@@ -194,7 +194,7 @@ def cmd_apply(study_dir: str, region_id: str, replacement: str, finding: str) ->
     (ws.cache / "current.json").write_text(json.dumps({"key": chain_key(ws.log.edits)}))
     _refresh_overview_and_map(ws, g2)
     say(f"APPLIED as {cand.id} (finding {finding}). Global error now {report.pct(cand.global_error_after)} on the "
-        f"search split; remaining budget to the combined limit {report.pct(COMBINED_LIMIT - cand.global_error_after)}.")
+        f"search split; remaining budget to the combined limit {report.pct(ws.study.combined_limit - cand.global_error_after)}.")
     return 0
 
 
@@ -207,7 +207,7 @@ def cmd_evaluate(study_dir: str, quick: bool) -> int:
     p0, p1 = metrics.count_params(ws.base), metrics.count_params(cur)
     m0, m1 = ws.macs(ws.base), ws.macs(cur)
     say(f"{len(ws.log.edits)} edits · global error ({split}): {report.pct(err)} · remaining budget to the combined "
-        f"limit: {report.pct(COMBINED_LIMIT - err)}")
+        f"limit: {report.pct(ws.study.combined_limit - err)}")
     say(f"parameters {report.big(p1)} of {report.big(p0)} (−{report.pct((p0 - p1) / p0)}) · MACs {report.big(m1)} of "
         f"{report.big(m0)} (−{report.pct((m0 - m1) / m0)})")
     return 0
@@ -270,10 +270,10 @@ def cmd_finalize(study_dir: str) -> int:
     while True:
         cur = ws.build(edits, progress)
         err_h = ws.error(cur, edits, "heldout")
-        if err_h <= COMBINED_LIMIT or not edits:
+        if err_h <= ws.study.combined_limit or not edits:
             break
         worst = min(edits, key=_potential)
-        say(f"held-out error {report.pct(err_h)} above {report.pct(COMBINED_LIMIT)}: dropping {worst.id} "
+        say(f"held-out error {report.pct(err_h)} above {report.pct(ws.study.combined_limit)}: dropping {worst.id} "
             f"(finding {worst.finding or '–'}, lowest potential)")
         dropped.append(worst.id)
         edits = [e for e in edits if e.id != worst.id]
@@ -298,7 +298,7 @@ def cmd_finalize(study_dir: str) -> int:
     }, _title(ws))
     p0, p1 = metrics.count_params(ws.base), metrics.count_params(export)
     say(f"Finalized: {len(edits)} edits, parameters {report.big(p0)} → {report.big(p1)} (−{report.pct((p0 - p1) / p0)}), "
-        f"global error search {report.pct(err_s)}, held-out {report.pct(err_h)} (limit {report.pct(COMBINED_LIMIT)}).")
+        f"global error search {report.pct(err_s)}, held-out {report.pct(err_h)} (limit {report.pct(ws.study.combined_limit)}).")
     if dropped:
         say(f"Dropped edits: {', '.join(dropped)}. Set their findings back to `verified` in section 4.")
     say(f"Optimized model: {out_path}")

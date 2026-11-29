@@ -7,8 +7,8 @@
 - **Calibration:** `examples/depth_anything_v3/data/calibration`, 795 samples → search 636 / held-out 159 / quick 64 (sha256 `58a3cef21ef1`)
 - **Evaluated outputs:** `predicted_depth`
 - **Base model:** onnxsim (constant folding), 24 scale/BatchNorm ops folded, 2607 → 1025 nodes, max output difference 3.174e-06
-- **Execution:** GPU (CUDA) · **Tool:** lap 0.1.0 (commit faee448)
-- **Limits:** error increase per finding ≤ 1% (search split); combined ≤ 3% (held-out split). Global error = mean relative L2 error of the evaluated outputs against the original model, max over outputs.
+- **Execution:** GPU (CUDA) · **Tool:** lap 0.1.0 (commit f3eeb2f)
+- **Limits:** error increase per finding ≤ 1% (search split); combined ≤ 3% (held-out split) (defaults, calibrated on the DA3 example; set `limits` in study.json to override). Global error = mean relative L2 error of the evaluated outputs against the original model, max over outputs.
 - **Applied edits:** 17
 - **Not evaluated:** outputs `confidence`, `extrinsics`, `intrinsics`. 1.19M parameters (4.61%) only serve these outputs; regions there are marked `not evaluated` and cannot be edited. `prune_unevaluated_outputs: true` in study.json makes `lap finalize` export only the evaluated outputs (enabled).
 
@@ -17,7 +17,6 @@
 | Parameters | 25.8M | 19.7M | 6.06M (23.5%) |
 | MACs | 37.6G | 32.8G | 4.83G (12.8%) |
 | Global error, search split | 0 | 0.533% |  |
-| Global error, held-out split | 0 | 0.56% |  |
 <!-- lap:end 1 -->
 
 ## 2. Network map
@@ -247,11 +246,11 @@ Computed on the base model, quick subset. See the legend under each table.
 | R109 | `/head/refinenet4/resConfUnit2/conv1/Conv` | 36.9k | 63/64 | 10/64 | 0.203 |
 | R110 | `/head/refinenet4/resConfUnit2/conv2/Conv` | 36.9k | 62/64 | 7/64 | 0.234 |
 | R113 | `/head/refinenet4/out_conv/Conv` | 4.16k | 47/64 | 21/64 | 0.156 |
-| R114 | `/head/layer3_rn/Conv` | 111k | 62/64 | 15/64 | 0.276 |
+| R114 | `/head/layer3_rn/Conv` | 111k | 62/64 | 11/64 | 0.276 |
 | R115 | `/head/refinenet3/resConfUnit1/conv1/Conv` | 36.9k | 62/64 | 32/64 | 0.422 |
-| R116 | `/head/refinenet3/resConfUnit1/conv2/Conv` | 36.9k | 62/64 | 27/64 | 0.719 |
+| R116 | `/head/refinenet3/resConfUnit1/conv2/Conv` | 36.9k | 62/64 | 44/64 | 0.719 |
 | R119 | `/head/refinenet3/resConfUnit2/conv1/Conv` | 36.9k | 62/64 | 35/64 | 0.641 |
-| R120 | `/head/refinenet3/resConfUnit2/conv2/Conv` | 36.9k | 62/64 | 25/64 | 0.656 |
+| R120 | `/head/refinenet3/resConfUnit2/conv2/Conv` | 36.9k | 62/64 | 45/64 | 0.656 |
 | R123 | `/head/refinenet3/out_conv/Conv` | 4.16k | 47/64 | 18/64 | 0.422 |
 | R124 | `/head/refinenet2/resConfUnit2/conv1/Conv` | 36.9k | 62/64 | 39/64 | 0.719 |
 | R125 | `/head/refinenet2/resConfUnit2/conv2/Conv` | 36.9k | 62/64 | 45/64 | 0.734 |
@@ -326,8 +325,8 @@ Computed on the base model, quick subset. See the legend under each table.
 | R094 | `/backbone/blocks.11/attn/qkv/MatMul` | 591k | 0.563 | 12.4% |
 | R098 | `/backbone/blocks.11/mlp/fc1/MatMul` | 1.18M | 0.5 | 4.19% |
 | R112 | `/head/refinenet4/resConfUnit2/conv1/Conv` | 73.9k | 0.654 | 1.41% |
-| R118 | `/head/refinenet3/resConfUnit1/conv1/Conv` | 73.9k | 0.364 | 3.7% |
-| R122 | `/head/refinenet3/resConfUnit2/conv1/Conv` | 73.9k | 0.244 | 2.34% |
+| R118 | `/head/refinenet3/resConfUnit1/conv1/Conv` | 73.9k | 0.318 | 3.7% |
+| R122 | `/head/refinenet3/resConfUnit2/conv1/Conv` | 73.9k | 0.214 | 2.34% |
 | R127 | `/head/refinenet2/resConfUnit2/conv1/Conv` | 73.9k | 0.303 | 3.58% |
 | R132 | `/head/refinenet1/resConfUnit2/conv1/Conv` | 73.9k | 0.509 | 14.3% |
 

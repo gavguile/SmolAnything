@@ -12,6 +12,7 @@ import onnxruntime as ort
 
 _preloaded = False
 MAX_INLINE_BYTES = 1_800_000_000
+SCRATCH: Path | None = None  # directory for models too large to pass to ONNX Runtime from memory
 
 
 def _preload() -> None:
@@ -44,6 +45,7 @@ def make_session(model: onnx.ModelProto | str | Path, scratch: Path | None = Non
         return ort.InferenceSession(str(model), opts, providers=providers())
     if model.ByteSize() < MAX_INLINE_BYTES:
         return ort.InferenceSession(model.SerializeToString(), opts, providers=providers())
+    scratch = scratch or SCRATCH
     if scratch is None:
         raise ValueError("model too large to load from memory and no scratch directory given")
     path = scratch / "session_model.onnx"

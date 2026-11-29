@@ -88,7 +88,7 @@ Everything for one model lives in a **study directory**, whose path the user cho
 |---|---|
 | `study.json` | Configuration of the study, see below |
 | Model | Any valid `.onnx` file, with or without an external data file |
-| Calibration data | A directory with one `<input_name>.npy` per model input. Axis 0 is the model's batch axis; all other axes match the model input. Data is already preprocessed exactly as the model expects |
+| Calibration data | A directory with one `<input_name>.npy` per model input, already preprocessed exactly as the model expects. If the file has the model input's rank, axis 0 is the model's batch axis (samples are fed with batch size 1); if it has one more dimension, the model input has no batch axis and axis 0 only stacks samples |
 | `context.md` | A short description of the model written by the user: what it does, what its inputs and outputs mean. Read by the LLM |
 | `report.md` | The report: one Markdown file (§5.7) |
 | `edits.json` | Every edit applied, in order. Replaying it rebuilds the optimized model |
@@ -108,6 +108,7 @@ Everything for one model lives in a **study directory**, whose path the user cho
 
 - `model`, `calibration`: required.
 - `outputs`: the outputs used for the global error. Optional; default is all float outputs.
+- `limits`: optional, `{"finding": 0.01, "combined": 0.03}` by default (§6). The defaults were calibrated on the DA3 example; a study with its own task metric can calibrate and set its own.
 - `prune_unevaluated_outputs`: optional, default false. When true, `lap finalize` exports the optimized model with only the evaluated outputs, so graph parts that serve only the other outputs are dropped. This changes the model's interface, so it is opt-in. Independently of this setting, regions that cannot influence any evaluated output are marked `not evaluated` and cannot be edited (a change there could not be verified), and the report states how many parameters serve only the non-evaluated outputs.
 - `evaluate`: optional evaluation command (§5.6). `{model}` is replaced by the path of the model to evaluate. The command runs in the study directory, and its standard output is copied unchanged into the report.
 
@@ -136,7 +137,8 @@ load ONNX ──► find regions ──► analyze ──► write report.md
 
 ### 5.1 Model Loader
 
-- Load with `onnx`, including any external data file.
+- Load with `onnx`, including any external data file. Models above the 2 GB protobuf limit work: shape inference runs on a "skeleton" copy whose large initializers carry shape and type but no data, sessions are created from a scratch file in `.lap/`, and the ONNX checker (which needs the data) is replaced by a test run.
+- New weights are always written in the precision of the weights they replace (float32, float16, …).
 - Fix every dynamic input dimension to the calibration data's shape, with batch size 1.
 - Constant-fold with `onnxsim` (folding only, no op fusion, so node names and structure survive). This removes shape-computation ops (Shape, Gather, Reshape …) that dynamic exports contain, so the graph structure becomes clear.
 - Folded constants larger than 100k elements that the original model computes at runtime (e.g. expanded positional encodings) are restored to their original computation, so the optimized model file does not grow.
@@ -155,7 +157,7 @@ Per region, on the search split of the calibration data:
 - **Activations** (quick subset, up to 256 rows per sample, streamed so nothing large is kept): effective rank of each linear op's output (low → `rank` candidate); input coverage (effective rank of the input channels divided by their number); RMS and importance per hidden channel of each pair, with the number of channels holding 50/90/99% of the importance; norm of each residual branch's output relative to its skip input.
 - **Sensitivity:** ablation of every residual branch: remove it and measure the global error increase on the quick subset (§5.6). Hidden channels are ranked by the importance score from §5.3 instead of being ablated one by one.
 
-Results are written into `report.md` as compact tables. No raw tensors.
+Activation passes are grouped so that the Gram matrices of one pass stay below 2 GB, and each Gram matrix is reduced to its eigenvalues as soon as its pass ends. Results are written into `report.md` as compact tables. No raw tensors.
 
 ### 5.3 Regions and Local Approximation
 
@@ -171,7 +173,7 @@ Each region can be edited at most once: an edit is rejected if it touches a node
 
 Any part of the graph that matches no pattern is simply left unchanged. The tool therefore runs on every valid ONNX model. It just finds fewer regions in unusual graphs. Each region gets a stable ID (`R001`, …) and is listed with its op types, shapes and the name of its main node.
 
-**Activation capture.** For each region, (X_in, Y_out) pairs are computed with ONNX Runtime and kept in memory. One row is one position: a token for `MatMul`/`Gemm` (all leading axes flattened), a spatial position for `Conv` (with the input unfolded into patches where the kernel is larger than 1×1). Rows are randomly subsampled to at most **50,000 per region** (fixed seed).
+**Activation capture.** For each region, (X_in, Y_out) pairs are computed with ONNX Runtime. Only Y (the fitting target, usually the narrower side) is stored; X is folded into the regression statistics sample by sample, so wide inputs such as unfolded convolutions never sit in memory as a whole. One row is one position: a token for `MatMul`/`Gemm` (all leading axes flattened), a spatial position for `Conv` (with the input unfolded into patches where the kernel is larger than 1×1). Rows are randomly subsampled to at most **50,000 per region** (fixed seed).
 
 **Sequential fitting.** X_in always comes from the **current, already-modified** model. Y_out always comes from the **original** model. This way each replacement also corrects drift from earlier replacements.
 
@@ -267,6 +269,8 @@ The report is both the **main output for the developer** and the **working base 
 
 ## 6. Acceptance Criteria
 
+Both limits are per-study settings (`limits` in `study.json`); the values below are the defaults.
+
 - A finding is `verified` if its **error increase ≤ 1%** on the full search split (§5.7), **and** it saves parameters or MACs. It is `applied` once it is in `edits.json`.
 - The combined result must have a **global error ≤ 3%** on the held-out split. If it fails, the applied finding with the lowest potential is removed, one at a time, until it passes.
 - The developer decides which findings to keep.
@@ -340,6 +344,9 @@ Python 3.13, managed with **uv** (always: `uv sync` to set up, `uv run` to run, 
 
 - **Image restoration networks** (e.g. NAFNet) as a second example.
 - Attention-head reduction (needs reliable detection of attention patterns).
+- Region patterns for 1-D/3-D convolutions and `ConvTranspose` (v1 covers 2-D `Conv`, `MatMul` and `Gemm`; other ops are left unchanged).
+- Execution providers other than CUDA and CPU (e.g. DirectML, CoreML, ROCm).
+- A generic `lap calibrate` that derives the limits from the evaluation command (v1: per-study `limits`, DA3 calibration script as the reference procedure).
 - Control-flow ops (`If`, `Loop`): their subgraphs are left unchanged in v1.
 - Diverse (outdoor) calibration data for the DA3 example.
 - Weighting the local error by how sensitive the rest of the network is to it.

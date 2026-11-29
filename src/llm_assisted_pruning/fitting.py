@@ -31,6 +31,35 @@ class Stats:
         return Stats(self.n, self.mx[cols], self.my, self.G[np.ix_(cols, cols)], self.R[cols], self.syy, self.yy)
 
 
+class StatsAccumulator:
+    """Accumulates the statistics of a regression X → Y from row blocks, so X is never stored as a whole."""
+
+    def __init__(self):
+        self.n = 0
+        self.sx = self.sy = self.G = self.R = None
+        self.yy = 0.0
+
+    def add(self, X: np.ndarray, Y: np.ndarray) -> None:
+        for s in range(0, len(X), CHUNK):
+            x = X[s:s + CHUNK].astype(np.float64)
+            y = Y[s:s + CHUNK].astype(np.float64)
+            if self.G is None:
+                self.sx, self.sy = np.zeros(x.shape[1]), np.zeros(y.shape[1])
+                self.G, self.R = np.zeros((x.shape[1],) * 2), np.zeros((x.shape[1], y.shape[1]))
+            self.n += len(x)
+            self.sx += x.sum(0)
+            self.sy += y.sum(0)
+            self.G += x.T @ x
+            self.R += x.T @ y
+            self.yy += float((y * y).sum())
+
+    def result(self) -> Stats:
+        n = self.n
+        mx, my = self.sx / n, self.sy / n
+        return Stats(n, mx, my, self.G - n * np.outer(mx, mx), self.R - n * np.outer(mx, my),
+                     self.yy - n * float(my @ my), self.yy)
+
+
 def stats(X: np.ndarray, Y: np.ndarray) -> Stats:
     n, dx = X.shape
     dy = Y.shape[1]

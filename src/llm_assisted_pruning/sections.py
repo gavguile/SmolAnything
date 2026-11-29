@@ -25,7 +25,8 @@ def tool_version() -> str:
 
 
 def overview(ws, notes: dict, cur: Graph, err_search: float, err_heldout: float | None = None) -> str:
-    from .workspace import COMBINED_LIMIT, FINDING_LIMIT, _device_label
+    from .study import DEFAULT_COMBINED_LIMIT, DEFAULT_FINDING_LIMIT
+    from .workspace import _device_label
 
     s = ws.study
     sp = ws.splits
@@ -53,8 +54,10 @@ def overview(ws, notes: dict, cur: Graph, err_search: float, err_heldout: float 
         f"{notes.get('nodes_original')} → {notes.get('nodes_base')} nodes, max output difference "
         f"{fmt(notes.get('max_rel_diff'))}",
         f"- **Execution:** {_device_label()} · **Tool:** {tool_version()}",
-        f"- **Limits:** error increase per finding ≤ {pct(FINDING_LIMIT)} (search split); combined ≤ "
-        f"{pct(COMBINED_LIMIT)} (held-out split). Global error = mean relative L2 error of the evaluated outputs "
+        f"- **Limits:** error increase per finding ≤ {pct(s.finding_limit)} (search split); combined ≤ "
+        f"{pct(s.combined_limit)} (held-out split)"
+        + (" (defaults, calibrated on the DA3 example; set `limits` in study.json to override)." if
+           (s.finding_limit, s.combined_limit) == (DEFAULT_FINDING_LIMIT, DEFAULT_COMBINED_LIMIT) else " (from study.json).") + " Global error = mean relative L2 error of the evaluated outputs "
         "against the original model, max over outputs.",
         f"- **Applied edits:** {len(ws.log.edits)}",
     ]

@@ -22,11 +22,6 @@ from .study import Study, StudyError, dir_hash, file_hash
 
 LOADER_VERSION = 6
 
-# Acceptance limits (design §6), calibrated on the DA3 example (examples/depth_anything_v3/calibrate_limits.py):
-# single edits up to ~1% global error changed NYUv2 AbsRel by at most 0.001; the worst-case slope
-# (~0.0016 AbsRel per 1% global error) puts an AbsRel change of 0.005 at ~3%.
-FINDING_LIMIT = 0.01
-COMBINED_LIMIT = 0.03
 
 
 class WorkspaceError(Exception):
@@ -88,18 +83,22 @@ class Workspace:
     def __init__(self, study: Study):
         self.study = study
         self.cache = study.cache_dir
+        runtime.SCRATCH = self.cache
         self._base: Graph | None = None
         self._regions: list[Region] | None = None
         self._calib: Calibration | None = None
         self._refs: dict[str, dict[str, np.ndarray]] = {}
-        self._input_names = model_input_names(onnx.load(str(study.model_path), load_external_data=False))
+        header = onnx.load(str(study.model_path), load_external_data=False)
+        self._input_names = model_input_names(header)
+        self._input_ranks = {i.name: len(i.type.tensor_type.shape.dim) for i in header.graph.input
+                             if i.name in self._input_names and i.type.tensor_type.HasField("shape")}
         self.log = EditLog.load(study.edits_path)
 
     # ------------------------------------------------------------- basics
     @property
     def calib(self) -> Calibration:
         if self._calib is None:
-            self._calib = Calibration(self.study.calibration_dir, self._input_names)
+            self._calib = Calibration(self.study.calibration_dir, self._input_names, self._input_ranks)
         return self._calib
 
     @property

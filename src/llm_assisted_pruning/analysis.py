@@ -14,6 +14,7 @@ from .regions import Region, linear_from_info, linear_op
 
 ROWS_PER_SAMPLE = 256
 TENSORS_PER_PASS = 24
+GRAM_BUDGET_BYTES = 2 * 1024**3  # Gram matrices kept in memory per activation pass
 
 
 class _Acc:
@@ -49,13 +50,20 @@ class _Acc:
         if self.want_gram:
             self.gram += x.T @ x
 
+    def finish(self) -> None:
+        """Reduce the Gram matrix to its covariance eigenvalues and free it."""
+        if self.want_gram and self.gram is not None:
+            mu = self.sum / self.n
+            self._eigs = np.linalg.eigvalsh(self.gram / self.n - np.outer(mu, mu))
+            self.gram = None
+
     def rms(self) -> np.ndarray:
         return np.sqrt(self.sumsq / max(self.n, 1))
 
     def cov_eigs(self) -> np.ndarray:
-        mu = self.sum / self.n
-        c = self.gram / self.n - np.outer(mu, mu)
-        return np.linalg.eigvalsh(c)
+        if self.gram is not None:
+            self.finish()
+        return self._eigs
 
     def mean_norm(self) -> float:
         return self.norm_sum / max(self.n, 1)
@@ -70,10 +78,30 @@ def stream_stats(g: Graph, calib, indices: list[int], wanted: dict[str, tuple[st
     """wanted: tensor -> (layout, need gram). Runs the model in passes of TENSORS_PER_PASS extra outputs."""
     names = sorted(wanted)
     accs = {t: _Acc(*wanted[t]) for t in names}
-    for start in range(0, len(names), TENSORS_PER_PASS):
-        group = names[start:start + TENSORS_PER_PASS]
+
+    def gram_bytes(t: str) -> int:
+        layout, need = wanted[t]
+        if not need:
+            return 0
+        shape = g.shape(t)
+        if shape is None:
+            d = 4096  # unknown: assume a wide tensor
+        else:
+            d = shape[1] if (layout == "nchw" or (layout == "auto" and len(shape) == 4)) else shape[-1]
+        return 8 * d * d
+
+    groups: list[list[str]] = [[]]
+    used = 0
+    for t in names:
+        b = gram_bytes(t)
+        if groups[-1] and (len(groups[-1]) >= TENSORS_PER_PASS or used + b > GRAM_BUDGET_BYTES):
+            groups.append([])
+            used = 0
+        groups[-1].append(t)
+        used += b
+    for k, group in enumerate(groups, 1):
         if progress:
-            progress(f"activation pass {start // TENSORS_PER_PASS + 1}/{-(-len(names) // TENSORS_PER_PASS)}")
+            progress(f"activation pass {k}/{len(groups)}")
         sess = runtime.make_session(runtime.with_outputs(g.model, group, g.value_infos()))
         for i in indices:
             vals = sess.run(group, calib.sample(i))
@@ -84,6 +112,9 @@ def stream_stats(g: Graph, calib, indices: list[int], wanted: dict[str, tuple[st
 
             for t, v in zip(group, vals):
                 accs[t].add(v, rows_fn)
+        del sess
+        for t in group:  # keep only what the report needs once a pass is done
+            accs[t].finish()
     return accs
 
 

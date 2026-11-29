@@ -80,3 +80,23 @@ def test_topological_order_of_edits(tmp_path):
     pairs = [r for r in ws.regions if r.level == "pair"]
     late, early = Edit("E001", pairs[1].id, "width=40"), Edit("E002", pairs[0].id, "width=40")
     assert [e.id for e in ws.topological([late, early])] == ["E002", "E001"]
+
+
+def test_study_limits_configurable(tmp_path):
+    import pytest
+
+    from llm_assisted_pruning.study import Study, StudyError
+
+    path, calib = models.save(models.mlp(), tmp_path / "m", 10)
+    s = tmp_path / "study"
+    main(["init", str(s), "--model", str(path), "--calibration", str(calib)])
+    cfg = json.loads((s / "study.json").read_text())
+    assert Study.load(s).finding_limit == 0.01
+    cfg["limits"] = {"finding": 0.002, "combined": 0.01}
+    (s / "study.json").write_text(json.dumps(cfg))
+    st = Study.load(s)
+    assert (st.finding_limit, st.combined_limit) == (0.002, 0.01)
+    cfg["limits"] = {"finding": 0.05, "combined": 0.01}
+    (s / "study.json").write_text(json.dumps(cfg))
+    with pytest.raises(StudyError):
+        Study.load(s)
