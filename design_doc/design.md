@@ -1,0 +1,168 @@
+# LLM-Assisted Pruning: Design Document
+
+Status: **Draft**. Items marked **[OPEN]** still need a decision.
+
+## 1. Goal
+
+Take a trained ONNX model and produce a smaller and/or faster ONNX model whose outputs stay close to the original's on a calibration dataset. An LLM drives the process. It reads analysis results, proposes edits to the graph and weights, and accepts or rejects each edit based on automatic checks.
+
+### Core idea: local approximation
+
+The network is treated as a chain of small **regions**: one op or a small subgraph, such as a conv+BN+ReLU, an MLP block or an attention head group. For each region we record its input and output activations on the calibration data. Then we try to find a **cheaper replacement that reproduces the same input→output mapping closely enough**:
+
+- **Remove** the region completely (identity or skip), if its output adds little.
+- **Downsize** it: fewer channels, lower rank, smaller kernel.
+- **Substitute** a different, cheaper op, e.g. a 3×3 conv → depthwise + pointwise, a dense MatMul → two low-rank MatMuls, an expensive activation → a cheaper one, or a whole block → a single linear op.
+
+The replacement's weights are **fitted directly to the recorded activations** of that region, not learned by training the whole network. Each region is a small, self-contained approximation problem. The LLM decides *which* region to try and *what kind* of replacement to try. The harness fits the weights and measures the result.
+
+### Why very small regions
+
+The network is cut into **very small parts**, and each one is optimized on its own. The aim is that many good local optimizations together give a good optimization of the whole model.
+
+The main benefit is that **a small calibration set is enough, with little risk of overfitting**:
+
+- **Few parameters per fit.** A small region's replacement has only a few parameters, so even a small number of samples constrains it well. Compare this with fine-tuning the whole network on the same data.
+- **Many data points per sample.** For a conv, every spatial position of every sample is one input→output pair. For a transformer, every token is one. So 100 images can give hundreds of thousands of rows for a local least-squares fit.
+- **Simple models are hard to overfit.** Closed-form linear fits with ridge regularization have far less capacity than deep nonlinear training.
+
+What we must watch for (and how):
+
+- **The data may not cover all of a region's inputs.** With a small calibration set, a region's inputs may only vary along some directions. The fit is then good on those directions but untested on the others, which matters for unseen data. → Check how well the inputs are spread across directions (the rank of X_in) and use ridge regularization so the fit stays conservative where there's no data. Rate the calibration data by how much of each region's input space it covers, not only by how many samples it has.
+- **Local errors add up.** Many small errors that are each acceptable can add up to a large error at the output. → Use sequential fitting (§4.3) so each region corrects the drift from earlier ones, and always check the global error after each edit.
+- **Not every local error matters equally.** An error in one direction of a region's output may barely change the final output, while an error in another direction changes it a lot. → **[OPEN]** Weight the local loss by how sensitive the rest of the network is to it, e.g. by measuring the next layers' response to small changes or by looking a few regions ahead.
+- **Some savings only exist across several regions.** For example, two consecutive layers might be replaceable by one op, but no single region can show that. → Allow the region size to grow when needed. The LLM can merge neighbouring regions into one candidate.
+
+Sparsity is always **structured**. Removing many weights from one layer is fine, but only as whole channels, heads, ranks or layers, so the result is a genuinely smaller dense model.
+
+### Non-goals
+
+- Retraining or fine-tuning the whole network end to end.
+- Unstructured sparsity.
+- ~~Quantization~~: out of scope.
+
+## 2. Inputs and Outputs
+
+| Item | Format | Notes |
+|---|---|---|
+| Model | `.onnx` | **[OPEN]** Opset range to support; models with external data files (>2 GB)? |
+| Calibration data | `.npy` (one file per model input, or `.npz` keyed by input name) | **[OPEN]** Exact layout; how many samples are needed |
+| Labels (optional) | `.npy` | Lets us check task accuracy, not only how closely outputs match the original |
+| Output model | `.onnx` | Must pass the ONNX checker and run in ONNX Runtime |
+| Edit log | JSON/YAML | Every edit applied, with its metrics; can be replayed |
+
+## 3. Pipeline Overview
+
+```
+load ONNX ──► analyze ──► rank candidates ──► LLM proposes edit
+                                                   │
+           ┌───────────────────────────────────────┘
+           ▼
+     apply transform ──► validate (checker, shape inference)
+           │
+           ▼
+     evaluate on calibration split ──► accept / reject ──► log
+           │
+           └──► repeat until budget or quality limit reached
+                       │
+                       ▼
+               final check on held-out split
+```
+
+## 4. Components
+
+### 4.1 Model Loader
+
+- Load with `onnx` and run shape inference.
+- Build an internal graph view: nodes, initializers, producer/consumer maps.
+- Add intermediate tensors as graph outputs so activations can be captured.
+
+### 4.2 Analysis Tools
+
+Weight statistics (no data needed):
+- Magnitude per output channel or per head, norms, rank estimates (singular-value spectrum).
+
+Activation statistics (on calibration data):
+- How often each channel is zero (dead ReLU channels), variance, mean.
+- Wanda-style importance: |W| · ‖X‖.
+
+Sensitivity (on calibration data):
+- Ablation: remove or zero a channel, head or block, then measure how much the outputs change.
+- Per-layer sensitivity curves: output error as a function of how much of the layer is pruned.
+
+The tools write compact, readable reports for the LLM. They must never dump raw tensors.
+
+### 4.3 Regions and Local Approximation
+
+**Region extraction.** Split the graph into candidate regions: single ops, standard patterns (conv+BN+act, MLP, attention), and residual blocks. A region must have clear input and output tensors so it can be swapped out.
+
+**Activation capture.** For each region, store (X_in, Y_out) pairs from the calibration data.
+
+- *Original inputs*: X_in comes from the unmodified model.
+- *Sequential inputs* (preferred): X_in comes from the **already-modified** upstream model. The replacement then also corrects errors made by earlier replacements, so errors don't pile up through the network. The fitting target Y_out always comes from the original model.
+- **[OPEN]** Storage: activations can get large. Keep them on disk, subsample spatial positions, or recompute them as needed?
+
+**Replacement families** (the menu the LLM chooses from):
+
+| Family | Example | How the weights are fitted |
+|---|---|---|
+| Remove | block → identity / skip | nothing to fit; check the error |
+| Channel/head reduction | Conv 256→160 out channels | pick channels by importance, then least-squares re-fit of the consumer's weights |
+| Low-rank | MatMul/Conv → two thinner ops | truncated SVD on the weights, or on the activations (better, uses the data) |
+| Kernel shrink | 3×3 → 1×1 or 3×1+1×3 | least squares on unfolded inputs |
+| Op substitution | conv → depthwise+pointwise, GELU → ReLU, block → single linear | least squares if linear; small local optimization if nonlinear |
+| Merge | fold consecutive linear ops / BN | exact, closed form |
+
+**Fitting.** Linear replacements are fitted in closed form (least squares / ridge). Nonlinear replacements may need a small iterative fit, but only on the region's own (X_in, Y_out) data. This is a local fit, not end-to-end retraining. **[OPEN]** Which optimizer (numpy, or PyTorch just for these small fits)?
+
+**Scoring a candidate.**
+1. Local error: how well the replacement reproduces Y_out on the region (fast, used to filter candidates).
+2. Global error: put the replacement into the full model and measure the end-to-end metrics (§4.6). The decision to accept is made on this.
+3. Cost saved: parameters, FLOPs, measured latency.
+
+### 4.4 Transform Library (deterministic)
+
+The LLM can only edit through these transforms. Each one is a pure function: (graph, parameters) → new graph, and each implements one of the replacement families above.
+
+- `replace_region(region, replacement_spec)`: the general entry point. It builds the replacement subgraph, fits its weights, and inserts it into the graph.
+- `prune_channels(node, indices)` / `prune_heads(attention_block, heads)`: updates every op that consumes the pruned tensor so shapes stay consistent.
+- `remove_region(region)`: replaces the region with identity or skip, if shapes allow it.
+- `low_rank_factorize(op, rank)`, `shrink_kernel(conv, kernel_shape)`, `substitute_op(region, op_type)`.
+- Cleanup: `fold_batchnorm`, `fold_constants`, `remove_dead_nodes`.
+- **[OPEN]** Should the LLM be allowed to write its own replacement families (as code) as an escape hatch? If so, they need to run in a sandbox, and the result must still pass the same verification.
+
+### 4.5 LLM Agent Layer
+
+- The LLM sees analysis reports, the current metrics, the edit history and the budget.
+- It proposes edits as structured tool calls (a region plus a replacement family and its parameters, from the transform library above).
+- It can also ask for more analysis (e.g. "sensitivity of layer X at 25/50%", or "local error of a rank-32 approximation of region Y").
+- Implemented as Claude Code skills and/or a standalone agent loop using the Claude API. **[OPEN]** Which one first?
+
+### 4.6 Verification Loop
+
+- After each edit: ONNX checker, shape inference, and a test run in ONNX Runtime.
+- Metrics against the original model: output MSE, cosine similarity, top-1 agreement (for classifiers), and task accuracy if labels are given.
+- Cost metrics: parameter count, FLOPs, measured latency, file size.
+- Accept an edit only if quality stays within tolerance. Otherwise roll back.
+- Calibration data is split into a *search* part (used inside the loop) and a *held-out* part (used only for the final check).
+
+## 5. Acceptance Criteria
+
+- **[OPEN]** Quality tolerance, e.g. top-1 agreement ≥ 99%, or a relative output error below a set limit.
+- **[OPEN]** Target: parameter reduction, latency reduction, or both?
+
+## 6. Target Models (first iteration)
+
+- **[OPEN]** Start with a small CNN (e.g. ResNet-18) or a small transformer?
+
+## 7. Risks
+
+- Overfitting to the calibration set → keep the held-out split, and use enough samples.
+- Shape propagation bugs in structured pruning → strong tests on graphs with residuals and concats.
+- LLM produces invalid or harmful edits → it can only use the transform library, and every edit is validated and can be rolled back.
+- Cost and latency of LLM calls → run cheap analysis in batches, and send the LLM only summaries.
+
+## 8. Tech Stack (proposed)
+
+- Python, `onnx`, `onnxruntime`, `onnx-graphsurgeon` (or own graph utilities), `numpy`.
+- Claude API / Claude Code skills for the agent layer.
