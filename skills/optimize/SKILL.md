@@ -48,6 +48,7 @@ The combined limit is a budget; every applied edit spends part of it. Spend it w
 - **Allocate by marginal savings.** Between two sizes of the same region, look at the extra parameters saved divided by the extra error. Go smaller in a region while that marginal ratio is better than what other regions offer; stop when it drops below. This equalizes "parameters per unit of error" across regions instead of maximizing it in each one (the "Params per 1% error" column is an average, so it always favors tiny edits).
 - **Don't assume where redundancy is.** In some models the late blocks of a deep backbone matter little for a given head and dataset, in others the early ones do. Measure, then explain what you found in the findings.
 - **Re-measure after applying.** Errors of separate edits roughly add up, but not exactly, and later fits compensate earlier errors. After a few applies, run `lap evaluate` and re-screen the next candidates on top of the new model.
+- **Pick the operating point from the goal, not only the limit.** The limits are hard bounds. If `context.md` says the model must stay "as good", stop well before the combined limit. Do not choose how many edits to keep by repeatedly running the evaluation command: it uses the user's test data, and selecting on it leaks test information into the result. Use the global error (and the calibration behind the limits) to decide; run the evaluation command at checkpoints only to report, and say so in the findings.
 - **Keep a reserve.** Leave some budget unspent (e.g. 10-20% of the combined limit): the final check is on the held-out split, which is a little noisier.
 
 ## The loop
@@ -63,6 +64,6 @@ If an applied finding turns out to block better options, `lap undo <study> <E-id
 
 ## Finish
 
-1. `lap finalize <study>`: checks the combined result on the held-out split (dropping the lowest-potential edits if needed), writes `optimized.onnx`, runs the evaluation command on the original and optimized model, and writes section 5.
+1. `lap finalize <study>`: refits all edits in upstream-first order if that lowers the error (edits are applied in discovery order, so an early head edit was fitted before later upstream edits existed; this can take a while because every edit is refitted), checks the combined result on the held-out split (dropping the lowest-potential edits if needed), writes `optimized.onnx`, runs the evaluation command on the original and optimized model, and writes section 5.
 2. Update section 4 for any dropped findings (back to `verified`) and write a short summary at the top of section 4: what was found, where the redundancy is, what was ruled out and why.
 3. Commit, and tell the user the result: parameter and MAC savings, global error, and the evaluation command's numbers.
