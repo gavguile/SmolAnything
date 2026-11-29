@@ -7,15 +7,15 @@
 - **Calibration:** `examples/depth_anything_v3/data/calibration`, 795 samples → search 636 / held-out 159 / quick 64 (sha256 `58a3cef21ef1`)
 - **Evaluated outputs:** `predicted_depth`
 - **Base model:** onnxsim (constant folding), 24 scale/BatchNorm ops folded, 2607 → 1025 nodes, max output difference 3.174e-06
-- **Execution:** GPU (CUDA) · **Tool:** lap 0.1.0 (commit b260b79)
+- **Execution:** GPU (CUDA) · **Tool:** lap 0.1.0 (commit 546418d)
 - **Limits:** error increase per finding ≤ 0.5% (search split); combined ≤ 2% (held-out split). Global error = mean relative L2 error of the evaluated outputs against the original model, max over outputs.
-- **Applied edits:** 1
+- **Applied edits:** 0
 
 |  | Base | Current | Saved |
 |---|---|---|---|
-| Parameters | 25.8M | 24.8M | 1.03M (4%) |
-| MACs | 37.4G | 37.1G | 260M (0.696%) |
-| Global error, search split | 0 | 0.12% |  |
+| Parameters | 25.8M | 25.8M | 0 (0%) |
+| MACs | 37.4G | 37.4G | 0 (0%) |
+| Global error, search split | 0 | 0% |  |
 <!-- lap:end 1 -->
 
 ## 2. Network map
@@ -132,9 +132,9 @@ Replacements: `remove` (branch), `width=<k>` or `width=@<file>` (pair), `rank=<r
 | R103 | linear | `/cam_dec/fc_t/Gemm` | Gemm | 2.31k | available |
 | R104 | linear | `/cam_dec/fc_qvec/Gemm` | Gemm | 3.08k | available |
 | R105 | linear | `/cam_dec/fc_fov/fc_fov.0/Gemm` | Gemm | 1.54k | available |
-| R106 | linear | `/head/resize_layers.3/Conv` | Conv | 1.33M | unavailable (E001) |
-| R107 | linear | `/head/layer4_rn/Conv` | Conv | 221k | unavailable (E001) |
-| R108 | pair | `/head/resize_layers.3/Conv` | Conv → Conv | 1.55M | edited (E001) |
+| R106 | linear | `/head/resize_layers.3/Conv` | Conv | 1.33M | available |
+| R107 | linear | `/head/layer4_rn/Conv` | Conv | 221k | available |
+| R108 | pair | `/head/resize_layers.3/Conv` | Conv → Conv | 1.55M | available |
 | R109 | linear | `/head/refinenet4/resConfUnit2/conv1/Conv` | Conv | 36.9k | available |
 | R110 | linear | `/head/refinenet4/resConfUnit2/conv2/Conv` | Conv | 36.9k | available |
 | R111 | pair | `/head/refinenet4/resConfUnit2/conv1/Conv` | Conv → elementwise → Conv | 73.9k | available |

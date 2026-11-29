@@ -136,8 +136,10 @@ load ONNX ──► find regions ──► analyze ──► write report.md
 
 - Load with `onnx`, including any external data file.
 - Fix every dynamic input dimension to the calibration data's shape, with batch size 1.
-- Constant-fold with `onnxsim`. This removes shape-computation ops (Shape, Gather, Reshape …) that dynamic exports contain, so the graph structure becomes clear.
-- Check that the simplified model gives the same outputs as the original on a few calibration samples.
+- Constant-fold with `onnxsim` (folding only, no op fusion, so node names and structure survive). This removes shape-computation ops (Shape, Gather, Reshape …) that dynamic exports contain, so the graph structure becomes clear.
+- Folded constants larger than 100k elements that the original model computes at runtime (e.g. expanded positional encodings) are restored to their original computation, so the optimized model file does not grow.
+- `Constant` nodes become initializers, and every node gets a unique name.
+- Check that the simplified model gives the same outputs as the original on a few calibration samples (max relative difference ≤ 1e-4).
 - Run shape inference.
 - Build an internal graph view: nodes, initializers, producer/consumer maps.
 - Fold constant per-channel scales (`Mul` by a constant vector, e.g. LayerScale) and `BatchNormalization` into the neighbouring linear op.
@@ -147,8 +149,8 @@ load ONNX ──► find regions ──► analyze ──► write report.md
 
 Per region, on the search split of the calibration data:
 
-- **Weights:** norm per output channel of each linear op, singular-value spectrum of each linear op.
-- **Activations:** RMS per hidden channel of each linear pair; norm of each residual branch's output relative to its skip input; input coverage: the number of singular values of X_in needed for 99% of the energy, divided by the input dimension.
+- **Weights:** effective rank (99% energy) of each linear op's weight matrix, output-channel norms.
+- **Activations** (quick subset, up to 256 rows per sample, streamed so nothing large is kept): effective rank of each linear op's output (low → `rank` candidate); input coverage (effective rank of the input channels divided by their number); RMS and importance per hidden channel of each pair, with the number of channels holding 50/90/99% of the importance; norm of each residual branch's output relative to its skip input.
 - **Sensitivity:** ablation of every residual branch: remove it and measure the global error increase on the quick subset (§5.6). Hidden channels are ranked by the importance score from §5.3 instead of being ablated one by one.
 
 Results are written into `report.md` as compact tables. No raw tensors.
@@ -179,9 +181,9 @@ Any part of the graph that matches no pattern is simply left unchanged. The tool
 | Width reduction | linear pair | keep a subset of the hidden channels between A and B | ridge least squares for B on the kept hidden activations, target = original output of B |
 | Low-rank | linear op | `MatMul`/`Gemm` → two thinner ones of rank r; `Conv` k×k → k×k with r outputs, then 1×1 | top-r principal directions of the op's output activations, then ridge least squares |
 
-**Choosing what to keep.** Hidden channels are ranked by importance = norm of their outgoing weights in B × RMS of their activation. The LLM chooses how many to keep, or a different set with a stated reason.
+**Choosing what to keep.** For `width=<k>`, channels are chosen by **least-squares backward elimination**: starting from all hidden channels, repeatedly remove the one whose removal increases the ridge refit error of B's output least (computed exactly from the inverse Gram matrix with rank-1 downdates; for a k×k conv B, each channel is a group of k·k columns). On DA3 this gives up to 2.3× lower error than ranking by importance. The importance score (norm of outgoing weights × activation RMS) is still reported as a signal. The LLM can also pass an explicit channel list with a stated reason (`width=@<file>`).
 
-**Fitting.** Closed-form ridge least squares in `numpy`, with λ = 1e-3 × the mean diagonal of XᵀX.
+**Fitting.** Closed-form ridge least squares in `numpy` (float64), with λ = 1e-5 × the mean diagonal of XᵀX. Chosen on DA3: smaller λ lowered the error consistently (e.g. 0.25% → 0.16% for a head conv pair) while held-out error stayed equal to search error, i.e. no overfitting.
 
 **Scoring a candidate.**
 1. Local error: relative error of the replacement on Y_out. Cheap, used to filter candidates.
@@ -206,7 +208,7 @@ Implemented as **Claude Code skills** that call the command-line tool `lap` (§2
 |---|---|
 | `lap init <study>` | Create `study.json` and a `context.md` template |
 | `lap analyze <study>` | Load and simplify the model, find regions, run the analysis (§5.2), write sections 1–3 of `report.md` |
-| `lap fit <study> <region> <replacement>` | Fit a replacement and print its local error and savings. Changes nothing |
+| `lap fit <study> <region> <replacement>` | Fit a replacement and print its local error, error increase and savings. Several sizes in one call (`width=32,64,128`) share one activation capture and print one table. Changes nothing |
 | `lap apply <study> <region> <replacement>` | Fit, apply and verify a replacement (§5.6). On success, append it to `edits.json`; otherwise roll back. Prints the global error |
 | `lap evaluate <study>` | Global error of the current model: `--quick` on the quick subset, otherwise on the full search split |
 | `lap finalize <study>` | Final check of the combined result (§5.6), write the optimized model and section 5 of `report.md` |
@@ -231,11 +233,11 @@ The loop:
 - **Quality metric during the loop:** relative error of each evaluated output against the **original model**, ‖y − y_orig‖ / ‖y_orig‖ per sample, averaged over samples. The global error is the largest of these over the evaluated outputs.
 - **Calibration split:** samples are split once **80% search / 20% held-out** with a fixed seed. The loop only uses the search split.
 - **Quick subset:** a fixed subset of **64 search samples** is used to screen candidates (`lap evaluate --quick`, and inside `lap apply` before the full check). A finding becomes `verified` only after the full search split.
-- **Execution:** ONNX Runtime with the CUDA execution provider when an NVIDIA GPU is available, otherwise the CPU. The report records which one was used.
+- **Execution:** ONNX Runtime with the CUDA execution provider when an NVIDIA GPU is available, otherwise the CPU. TF32 is disabled on the GPU: with it, outputs differ from the CPU by up to 1e-3 (relative), without it by ~1e-6, and it is not slower. The report records which one was used.
 - **Final check of the combined result:**
   1. Global error on the held-out split.
   2. If `study.json` defines an **evaluation command**, it is run on both the original and the optimized model, and its output is copied into the report. This is how task-specific metrics against ground truth come in (e.g. depth accuracy in the example, §7), without any task-specific code in the tool.
-- Savings metrics (reported only): parameter count and MACs of `MatMul`/`Gemm`/`Conv` ops, computed from static shapes.
+- Savings metrics (reported only): parameters (float initializers in weight positions: linear and conv weights and biases, normalization scales, embeddings; folded constant tables are not counted) and MACs of `MatMul`/`Gemm`/`Conv` ops, computed from static shapes.
 
 ### 5.7 Report (`report.md`)
 
