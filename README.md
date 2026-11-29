@@ -49,13 +49,17 @@ A second run used the plugin on [NAFNet](https://github.com/megvii-research/NAFN
 | Latency, CPU | 564 ms | 563 ms |
 | ONNX file | 465.7 MB | 390.2 MB |
 
+![NAFNet denoising: noisy SIDD test crop, original and optimized output, ground truth, difference](examples/nafnet/figures/comparison.jpg)
+
+*Columns: noisy SIDD test crop, original output, optimized output, clean ground truth, absolute difference between the two outputs in 8-bit levels (mean 0.85). PSNR per crop in brackets. Chosen by rule: of the 10% most detailed test crops, the one with the median PSNR change (−0.03 dB).*
+
 What the LLM found (12 edits):
 
 - **The redundancy sits in the 16×16 middle stack**, which holds about 80% of the parameters. The first branch of middle blocks 4 and 6 can be removed outright (8.4M parameters).
 - **The channel attention degenerates into a constant deep in the network.** In the late middle blocks the attention convs (1M parameters each) barely depend on the image and work at rank 4-16. In the early middle blocks they still work at rank 32-64. Together that saves another 10M parameters.
 - **Everything that processes full-resolution pixels is close to full rank.** NAFNet's SimpleGate multiplies two activations, which amplifies approximation errors. Low-rank 1×1 convs and removing encoder/decoder blocks were too expensive.
 
-Notes: denoisers need much tighter limits than the defaults, because the output is the input plus a small predicted residual. Before optimizing, the LLM related global error to PSNR on calibration scenes (0.45% ≈ 0.1 dB) and set the limits in `study.json` to 0.2% per finding and 0.45% combined. That prediction held: 0.32% held-out error, −0.055 dB on the test scenes. The test set was evaluated only once, at the end. The saved parameters are in the low-resolution middle stack, so compute and latency barely change. This study ran outside this repository and is not part of `examples/`.
+Notes: denoisers need much tighter limits than the defaults, because the output is the input plus a small predicted residual. Before optimizing, the LLM related global error to PSNR on calibration scenes (0.45% ≈ 0.1 dB) and set the limits in `study.json` to 0.2% per finding and 0.45% combined. That prediction held: 0.32% held-out error, −0.055 dB on the test scenes. The test set was evaluated only once, at the end. The saved parameters are in the low-resolution middle stack, so compute and latency barely change. This study ran outside this repository; only the figure is in `examples/nafnet/`.
 
 ## Model downloads
 
