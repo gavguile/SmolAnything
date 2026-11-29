@@ -202,6 +202,20 @@ The HTML report is both the **main output for the developer** and the **shared w
 6. **Experiment log:** every hypothesis and experiment the LLM tried, including rejected ones, so the developer can see what was ruled out and why.
 7. **Baseline comparison:** what the classical rule-based policy found vs. what the LLM found (§4.5).
 
+#### Living, versioned document
+
+The report is a **living document**, not a one-time export. The LLM iterates on it over many sessions: it adds analysis, revises findings, tries new ideas, and marks old ideas as replaced. The developer can follow how the optimization developed.
+
+- **Study directory.** Each optimized model gets a *study*: a directory holding the JSON store, the edit log and the rendered HTML. Large binaries (the ONNX model, calibration data, recorded activations) are **not** stored in it. They are referenced by path and content hash.
+- **Versioned with git.** Every iteration of the LLM ends with a commit to the study, with a message that summarizes what changed ("v7: tested low-rank on stage 3, two new findings, one rejected"). This gives full history, diffs, and the ability to go back to any earlier state.
+- **Optimized models can be rebuilt instead of stored.** Every version stores the edit log. Applying it to the original model (identified by its hash) rebuilds the optimized model for that version. Fitted weights are deterministic given the calibration data and seed. **[OPEN]** Or store the fitted weights of accepted replacements anyway (small), so rebuilding needs no refit?
+- **Findings are stable and have a lifecycle.** Each finding has a permanent ID and a status: `proposed → verified → applied`, or `rejected` / `superseded by <id>`. Findings are never deleted, only given a new status, so the history stays readable.
+- **What changed is visible in the report.** The HTML shows a version timeline and, for the current version, what is new, changed or rejected since the previous one.
+- **Recorded context.** Every version records what it was produced with: tool version (git commit of this repo), model hash, calibration-data hash, and the LLM model used. Results from different setups are never mixed up silently.
+- **Resuming.** A new LLM session starts by reading the current version of the report (via its compact summary) and continues from there. The report is the LLM's memory across sessions.
+
+**[OPEN]** Where studies live: a separate git repo per study (keeps this tool repo clean, easy to share with the model's developer), or a `studies/` folder inside this repo?
+
 **[OPEN]** Rendering: a static, self-contained HTML file (easy to share, no server) vs. a small local web app. A static file is the default.
 
 ## 5. Acceptance Criteria
