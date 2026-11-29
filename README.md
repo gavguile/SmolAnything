@@ -6,7 +6,9 @@ SmolAnything finds the parts of a trained ONNX model that can be approximated, s
 
 Delivered as a **Claude Code plugin**: analysis tools find the signals (low-rank activations, redundant channels, branches that barely matter), the LLM interprets them in the context of the whole network and decides what to try, and every change is fitted on calibration data and verified against the original model. The tool works on any ONNX model; nothing in it is specific to one architecture.
 
-## Result: Depth Anything 3 Small, 28% smaller at unchanged accuracy
+## Results
+
+### Depth Anything 3 Small: 28% smaller at unchanged accuracy
 
 The first example optimizes [Depth Anything 3 Small](https://huggingface.co/onnx-community/depth-anything-v3-small) (monocular depth, DINOv2 ViT backbone + DPT head) with 795 unlabeled NYUv2 images as calibration data, and checks the result on the 654 labeled NYUv2 test images.
 
@@ -32,6 +34,28 @@ What the LLM found (details and reasoning for all 32 findings in the [study repo
 - 4.6% of the parameters (the camera decoder) only serve the camera-pose outputs, which monocular depth does not need; the optimized model exports only the depth output.
 
 Notes: the parameter reduction is 23.5% from 17 edits plus 4.6% from dropping the camera outputs. Part of the latency gain comes from the simplified fixed-shape graph alone (15.6 ms / 264 ms); the edits account for −10% on the GPU and −34% on the CPU. Calibration and test data are indoor scenes only.
+
+### NAFNet denoising: 16% fewer parameters for 0.055 dB PSNR
+
+A second run used the plugin on [NAFNet](https://github.com/megvii-research/NAFNet) (image restoration U-Net, SIDD real-noise denoising, width 64, ONNX export from Qualcomm AI Hub). Calibration: 640 noisy 256×256 crops from SIDD validation scenes 1-20. Test: 640 crops from the unseen scenes 21-40, scored against the clean ground truth.
+
+| | Original | Optimized |
+|---|---|---|
+| Parameters | 116M | **97.5M (−15.9%)** |
+| MACs (256×256 input) | 63.2G | 61.6G (−2.6%) |
+| SIDD test PSNR ↑ | 40.016 dB | 39.961 dB (−0.055 dB) |
+| SIDD test SSIM ↑ | 0.9182 | 0.9178 |
+| Latency, RTX 3070 Ti | 32.7 ms | 32.1 ms |
+| Latency, CPU | 564 ms | 563 ms |
+| ONNX file | 465.7 MB | 390.2 MB |
+
+What the LLM found (12 edits):
+
+- **The redundancy sits in the 16×16 middle stack**, which holds about 80% of the parameters. The first branch of middle blocks 4 and 6 can be removed outright (8.4M parameters).
+- **The channel attention degenerates into a constant deep in the network.** In the late middle blocks the attention convs (1M parameters each) barely depend on the image and work at rank 4-16. In the early middle blocks they still work at rank 32-64. Together that saves another 10M parameters.
+- **Everything that processes full-resolution pixels is close to full rank.** NAFNet's SimpleGate multiplies two activations, which amplifies approximation errors. Low-rank 1×1 convs and removing encoder/decoder blocks were too expensive.
+
+Notes: denoisers need much tighter limits than the defaults, because the output is the input plus a small predicted residual. Before optimizing, the LLM related global error to PSNR on calibration scenes (0.45% ≈ 0.1 dB) and set the limits in `study.json` to 0.2% per finding and 0.45% combined. That prediction held: 0.32% held-out error, −0.055 dB on the test scenes. The test set was evaluated only once, at the end. The saved parameters are in the low-resolution middle stack, so compute and latency barely change. This study ran outside this repository and is not part of `examples/`.
 
 ## Model downloads
 
@@ -129,4 +153,4 @@ The version lives in `.claude-plugin/plugin.json` and `pyproject.toml` (a test c
 
 MIT, see [LICENSE](LICENSE).
 
-SmolAnything is an independent project. It is not affiliated with Hugging Face (SmolLM, SmolVLM, smolagents) or with the authors of Depth Anything.
+SmolAnything is an independent project. It is not affiliated with Hugging Face (SmolLM, SmolVLM, smolagents) or with the authors of Depth Anything or NAFNet.
