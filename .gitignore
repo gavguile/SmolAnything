@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Model weights / checkpoints / data
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.bin
+*.onnx
+*.h5
+checkpoints/
+models/
+data/
+runs/
+wandb/
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+
+# Claude local settings
+.claude/settings.local.json
