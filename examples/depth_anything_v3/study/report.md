@@ -7,16 +7,16 @@
 - **Calibration:** `examples/depth_anything_v3/data/calibration`, 795 samples → search 636 / held-out 159 / quick 64 (sha256 `58a3cef21ef1`)
 - **Evaluated outputs:** `predicted_depth`
 - **Base model:** onnxsim (constant folding), 24 scale/BatchNorm ops folded, 2607 → 1025 nodes, max output difference 3.174e-06
-- **Execution:** GPU (CUDA) · **Tool:** lap 0.1.0 (commit 7b5f45e)
-- **Limits:** error increase per finding ≤ 0.5% (search split); combined ≤ 2% (held-out split). Global error = mean relative L2 error of the evaluated outputs against the original model, max over outputs.
-- **Applied edits:** 0
+- **Execution:** GPU (CUDA) · **Tool:** lap 0.1.0 (commit 600730c)
+- **Limits:** error increase per finding ≤ 1% (search split); combined ≤ 3% (held-out split). Global error = mean relative L2 error of the evaluated outputs against the original model, max over outputs.
+- **Applied edits:** 10
 - **Not evaluated:** outputs `confidence`, `extrinsics`, `intrinsics`. 1.19M parameters (4.61%) only serve these outputs; regions there are marked `not evaluated` and cannot be edited. `prune_unevaluated_outputs: true` in study.json makes `lap finalize` export only the evaluated outputs (enabled).
 
 |  | Base | Current | Saved |
 |---|---|---|---|
-| Parameters | 25.8M | 25.8M | 0 (0%) |
-| MACs | 37.4G | 37.4G | 0 (0%) |
-| Global error, search split | 0 | 0% |  |
+| Parameters | 25.8M | 20.9M | 4.85M (18.8%) |
+| MACs | 37.4G | 33.7G | 3.69G (9.88%) |
+| Global error, search split | 0 | 0.41% |  |
 <!-- lap:end 1 -->
 
 ## 2. Network map
@@ -29,9 +29,9 @@ Replacements: `remove` (branch), `width=<k>` or `width=@<file>` (pair), `rank=<r
 | ID | Level | Main node | Ops | Params | Status |
 |---|---|---|---|---|---|
 | R001 | linear | `/backbone/patch_embed/proj/Conv` | Conv | 226k | available |
-| R002 | linear | `/backbone/blocks.0/attn/qkv/MatMul` | MatMul+Add | 444k | available |
+| R002 | linear | `/backbone/blocks.0/attn/qkv/MatMul` | MatMul+Add | 444k | edited (E007) |
 | R003 | linear | `/backbone/blocks.0/attn/proj/MatMul` | MatMul+Add | 148k | available |
-| R004 | branch | `/backbone/blocks.0/attn/qkv/MatMul` | 18 nodes, 2 linear | 591k | available |
+| R004 | branch | `/backbone/blocks.0/attn/qkv/MatMul` | 18 nodes, 2 linear | 591k | unavailable (E007) |
 | R005 | linear | `/backbone/blocks.0/mlp/fc1/MatMul` | MatMul+Add | 591k | available |
 | R006 | linear | `/backbone/blocks.0/mlp/fc2/MatMul` | MatMul+Add | 590k | available |
 | R007 | pair | `/backbone/blocks.0/mlp/fc1/MatMul` | MatMul → elementwise → MatMul | 1.18M | available |
@@ -107,35 +107,35 @@ Replacements: `remove` (branch), `width=<k>` or `width=@<file>` (pair), `rank=<r
 | R077 | linear | `/backbone/blocks.9/attn/qkv/MatMul` | MatMul+Add | 444k | available |
 | R078 | linear | `/backbone/blocks.9/attn/proj/MatMul` | MatMul+Add | 148k | available |
 | R079 | branch | `/backbone/blocks.9/attn/qkv/MatMul` | 54 nodes, 2 linear | 591k | available |
-| R080 | linear | `/backbone/blocks.9/mlp/fc1/MatMul` | MatMul+Add | 591k | available |
-| R081 | linear | `/backbone/blocks.9/mlp/fc2/MatMul` | MatMul+Add | 590k | available |
-| R082 | pair | `/backbone/blocks.9/mlp/fc1/MatMul` | MatMul → elementwise → MatMul | 1.18M | available |
-| R083 | branch | `/backbone/blocks.9/mlp/fc1/MatMul` | 10 nodes, 2 linear | 1.18M | available |
-| R084 | linear | `/backbone/blocks.10/attn/qkv/MatMul` | MatMul+Add | 444k | available |
+| R080 | linear | `/backbone/blocks.9/mlp/fc1/MatMul` | MatMul+Add | 591k | unavailable (E005) |
+| R081 | linear | `/backbone/blocks.9/mlp/fc2/MatMul` | MatMul+Add | 590k | unavailable (E005) |
+| R082 | pair | `/backbone/blocks.9/mlp/fc1/MatMul` | MatMul → elementwise → MatMul | 1.18M | edited (E005) |
+| R083 | branch | `/backbone/blocks.9/mlp/fc1/MatMul` | 10 nodes, 2 linear | 1.18M | unavailable (E005) |
+| R084 | linear | `/backbone/blocks.10/attn/qkv/MatMul` | MatMul+Add | 444k | edited (E006) |
 | R085 | linear | `/head/projects.2/Conv` | Conv | 148k | available |
-| R086 | linear | `/backbone/blocks.10/attn/proj/MatMul` | MatMul+Add | 148k | available |
-| R087 | branch | `/backbone/blocks.10/attn/qkv/MatMul` | 54 nodes, 2 linear | 591k | available |
-| R088 | linear | `/backbone/blocks.10/mlp/fc1/MatMul` | MatMul+Add | 591k | available |
-| R089 | linear | `/backbone/blocks.10/mlp/fc2/MatMul` | MatMul+Add | 590k | available |
-| R090 | pair | `/backbone/blocks.10/mlp/fc1/MatMul` | MatMul → elementwise → MatMul | 1.18M | available |
-| R091 | branch | `/backbone/blocks.10/mlp/fc1/MatMul` | 10 nodes, 2 linear | 1.18M | available |
-| R092 | linear | `/backbone/blocks.11/attn/qkv/MatMul` | MatMul+Add | 444k | available |
-| R093 | linear | `/backbone/blocks.11/attn/proj/MatMul` | MatMul+Add | 148k | available |
-| R094 | branch | `/backbone/blocks.11/attn/qkv/MatMul` | 54 nodes, 2 linear | 591k | available |
-| R095 | linear | `/backbone/blocks.11/mlp/fc1/MatMul` | MatMul+Add | 591k | available |
-| R096 | linear | `/backbone/blocks.11/mlp/fc2/MatMul` | MatMul+Add | 590k | available |
-| R097 | pair | `/backbone/blocks.11/mlp/fc1/MatMul` | MatMul → elementwise → MatMul | 1.18M | available |
-| R098 | branch | `/backbone/blocks.11/mlp/fc1/MatMul` | 10 nodes, 2 linear | 1.18M | available |
+| R086 | linear | `/backbone/blocks.10/attn/proj/MatMul` | MatMul+Add | 148k | edited (E008) |
+| R087 | branch | `/backbone/blocks.10/attn/qkv/MatMul` | 54 nodes, 2 linear | 591k | unavailable (E006) |
+| R088 | linear | `/backbone/blocks.10/mlp/fc1/MatMul` | MatMul+Add | 591k | unavailable (E003) |
+| R089 | linear | `/backbone/blocks.10/mlp/fc2/MatMul` | MatMul+Add | 590k | unavailable (E003) |
+| R090 | pair | `/backbone/blocks.10/mlp/fc1/MatMul` | MatMul → elementwise → MatMul | 1.18M | edited (E003) |
+| R091 | branch | `/backbone/blocks.10/mlp/fc1/MatMul` | 10 nodes, 2 linear | 1.18M | unavailable (E003) |
+| R092 | linear | `/backbone/blocks.11/attn/qkv/MatMul` | MatMul+Add | 444k | edited (E010) |
+| R093 | linear | `/backbone/blocks.11/attn/proj/MatMul` | MatMul+Add | 148k | edited (E009) |
+| R094 | branch | `/backbone/blocks.11/attn/qkv/MatMul` | 54 nodes, 2 linear | 591k | unavailable (E010) |
+| R095 | linear | `/backbone/blocks.11/mlp/fc1/MatMul` | MatMul+Add | 591k | unavailable (E002) |
+| R096 | linear | `/backbone/blocks.11/mlp/fc2/MatMul` | MatMul+Add | 590k | unavailable (E002) |
+| R097 | pair | `/backbone/blocks.11/mlp/fc1/MatMul` | MatMul → elementwise → MatMul | 1.18M | edited (E002) |
+| R098 | branch | `/backbone/blocks.11/mlp/fc1/MatMul` | 10 nodes, 2 linear | 1.18M | unavailable (E002) |
 | R099 | linear | `/cam_dec/backbone/backbone.0/Gemm` | Gemm | 591k | not evaluated |
-| R100 | linear | `/head/projects.3/Conv` | Conv | 295k | available |
+| R100 | linear | `/head/projects.3/Conv` | Conv | 295k | edited (E004) |
 | R101 | linear | `/cam_dec/backbone/backbone.2/Gemm` | Gemm | 591k | not evaluated |
 | R102 | pair | `/cam_dec/backbone/backbone.0/Gemm` | Gemm → elementwise → Gemm | 1.18M | not evaluated |
 | R103 | linear | `/cam_dec/fc_t/Gemm` | Gemm | 2.31k | not evaluated |
 | R104 | linear | `/cam_dec/fc_qvec/Gemm` | Gemm | 3.08k | not evaluated |
 | R105 | linear | `/cam_dec/fc_fov/fc_fov.0/Gemm` | Gemm | 1.54k | not evaluated |
-| R106 | linear | `/head/resize_layers.3/Conv` | Conv | 1.33M | available |
-| R107 | linear | `/head/layer4_rn/Conv` | Conv | 221k | available |
-| R108 | pair | `/head/resize_layers.3/Conv` | Conv → Conv | 1.55M | available |
+| R106 | linear | `/head/resize_layers.3/Conv` | Conv | 1.33M | unavailable (E001) |
+| R107 | linear | `/head/layer4_rn/Conv` | Conv | 221k | unavailable (E001) |
+| R108 | pair | `/head/resize_layers.3/Conv` | Conv → Conv | 1.55M | edited (E001) |
 | R109 | linear | `/head/refinenet4/resConfUnit2/conv1/Conv` | Conv | 36.9k | available |
 | R110 | linear | `/head/refinenet4/resConfUnit2/conv2/Conv` | Conv | 36.9k | available |
 | R111 | pair | `/head/refinenet4/resConfUnit2/conv1/Conv` | Conv → elementwise → Conv | 73.9k | available |
@@ -347,6 +347,90 @@ Template:
 - Reasoning: <why this chunk can be simplified, in the context of the whole network>
 -->
 
+### Summary (session 1, in progress)
+
+The depth head and the last three backbone blocks carry most of the redundancy. Ten edits remove 18.8% of the parameters and 9.9% of the MACs at 0.41% global error. Early and middle backbone MLPs are not redundant (halving one costs 1.6-2.8% global error), and removing any backbone branch is far too expensive (ablation errors 4-81%).
+
+### F001: The deepest DPT projection pair is a 384-wide linear bottleneck that only needs ~32 channels
+- Status: applied (E001)
+- Region: R108 (`/head/resize_layers.3/Conv` → `/head/layer4_rn/Conv`), replacement: width=32
+- Local error: 0.0082 · Error increase: 0.124% · Saves: 1.42M parameters (5.5%), 358M MACs
+- Confidence: medium (input coverage of `layer4_rn` is low because it sees only this pair's output)
+- Evidence: pair without activation (`Conv → Conv`), so the 384 hidden channels are one linear map; `layer4_rn` output rank 5/64 and `resize_layers.3` output rank 12/384 at 99% energy; importance Gini 0.62. Ladder (quick): width 16/32/48/64/96 → 0.205/0.12/0.086/0.063/0.037%.
+- Reasoning: the lowest-resolution DPT branch feeds a 64-channel fusion path; a 384×384 3×3 conv followed by a 384→64 3×3 conv is far more capacity than a 64-channel output can use. Width 32 instead of 16: going to 16 saves only 61k more parameters for +0.085% error (0.7M per 1%), worse than other candidates.
+
+### F002: Block 11's MLP is almost unused by the depth head
+- Status: applied (E002)
+- Region: R097 (`/backbone/blocks.11/mlp`), replacement: width=256 (of 1536)
+- Local error: 0.021 · Error increase: 0.035% · Saves: 984k parameters (3.8%), 956M MACs (2.6%)
+- Confidence: high (input coverage 0.87)
+- Evidence: highest importance Gini of all MLPs (0.55), 8 dead channels, 99% of importance in 1234 channels; branch ablation only 4.2%. Ladder (quick): width 128/256/512/768/1024 → 0.18/0.089/0.029/0.011/0.004%.
+- Reasoning: the last block's MLP refines features that the depth head (which also taps earlier blocks) barely uses for relative depth on this data; the least-squares fit of fc2 recovers almost all of its effect from 256 channels.
+
+### F003: Block 10's MLP needs a third of its width
+- Status: applied (E003)
+- Region: R090 (`/backbone/blocks.10/mlp`), replacement: width=512
+- Local error: 0.032 · Error increase: 0.048% · Saves: 787k parameters (3.1%), 765M MACs (2.0%)
+- Confidence: high (input coverage 0.87)
+- Evidence: Gini 0.54, 5 dead channels, branch ablation 4.9%. Ladder (quick): 256/512/768 → 0.24/0.11/0.059%.
+- Reasoning: same pattern as F002, slightly more important; 512 keeps the marginal ratio above the other candidates.
+
+### F004: `projects.3` (DPT projection of the deepest features) is low-rank
+- Status: applied (E004)
+- Region: R100 (`/head/projects.3/Conv`, 1×1, 384→384), replacement: rank=32
+- Local error: 0.085 · Error increase: −0.011% (the downstream F001 fit absorbs it) · Saves: 258k parameters (1.0%), 251M MACs
+- Confidence: medium (input coverage 0.36)
+- Evidence: output rank 62/384. Ladder (quick, before F001): rank 16/32/64 → 0.21/0.12/0.065%.
+- Reasoning: it feeds `resize_layers.3`, which F001 already reduced to 32 effective channels, so a rank-32 projection loses almost nothing.
+
+### F005: Block 9's MLP tolerates a one-third cut
+- Status: applied (E005)
+- Region: R082 (`/backbone/blocks.9/mlp`), replacement: width=1024
+- Local error: 0.030 · Error increase: 0.058% · Saves: 394k parameters (1.5%), 383M MACs
+- Confidence: high
+- Evidence: ladder (quick): 768/1024/1152 → 0.22/0.12/0.089%; Gini 0.37.
+- Reasoning: redundancy fades towards the middle of the backbone; 1024 is the knee.
+
+### F006: Block 10's qkv projection is low-rank
+- Status: applied (E006)
+- Region: R084 (`/backbone/blocks.10/attn/qkv/MatMul`, 384→1152), replacement: rank=96
+- Local error: 0.065 · Error increase: 0.030% · Saves: 295k parameters (1.1%), 287M MACs
+- Confidence: high
+- Evidence: ladder (quick): rank 48/96/144 → 0.29/0.12/0.074%.
+- Reasoning: queries, keys and values of a late block share a small subspace for this task.
+
+### F007: Block 0's qkv is strongly low-rank
+- Status: applied (E007)
+- Region: R002 (`/backbone/blocks.0/attn/qkv/MatMul`), replacement: rank=144
+- Local error: 0.012 · Error increase: 0.011% · Saves: 221k parameters (0.9%), 215M MACs
+- Confidence: low (input coverage 0.34: patch embeddings of indoor images span a small subspace)
+- Evidence: output rank 85/1152, lowest of all qkv layers. Ladder (quick): 96/144/192 → 0.35/0.067/0.023%.
+- Reasoning: an early edit propagates through all blocks, so a conservative rank (144, not 96). Low coverage means outdoor images may use directions the fit never saw; flag for the developer.
+
+### F008: Block 10's attention output projection is low-rank
+- Status: applied (E008)
+- Region: R086 (`/backbone/blocks.10/attn/proj/MatMul`), replacement: rank=64
+- Local error: 0.016 · Error increase: −0.007% · Saves: 98k parameters (0.4%), 96M MACs
+- Confidence: medium
+- Evidence: ladder (quick): 32/64/96 → 0.16/0.048/0.021%.
+- Reasoning: consistent with F006: the attention in block 10 operates in a ~100-dimensional subspace.
+
+### F009: Block 11's attention output projection is low-rank
+- Status: applied (E009)
+- Region: R093 (`/backbone/blocks.11/attn/proj/MatMul`), replacement: rank=64
+- Local error: 0.035 · Error increase: 0.005% · Saves: 98k parameters (0.4%), 96M MACs
+- Confidence: medium
+- Evidence: ladder (quick): 32/64/96 → 0.16/0.034/0.015%.
+- Reasoning: as F008.
+
+### F010: Block 11's qkv projection is low-rank
+- Status: applied (E010)
+- Region: R092 (`/backbone/blocks.11/attn/qkv/MatMul`), replacement: rank=96
+- Local error: 0.077 · Error increase: 0.118% · Saves: 295k parameters (1.1%), 287M MACs
+- Confidence: high
+- Evidence: ladder (quick): 48/96/144 → 0.58/0.24/0.14%.
+- Reasoning: the most expensive of the late-block edits so far; still 2.5M parameters per 1% error, above the remaining candidates' typical ratio at the time.
+
 ## 5. Combined result
 
 <!-- lap:begin 5 -->
@@ -358,3 +442,17 @@ _Not generated yet._
 <!-- Written by the LLM. One line per experiment, newest last:
 - <date> <session/LLM model> · <command> · <result> · <decision and one-line reason>
 -->
+
+- 2026-11-29 · session 1 · Claude Opus 5.5 · start: 0 edits, limits 1% per finding / 3% combined (calibrated on NYUv2, see `calibration.json`)
+- Observed: `cam_dec` (camera decoder, 1.19M parameters) only serves non-evaluated outputs → not edited; exported model drops those outputs (`prune_unevaluated_outputs`).
+- Screen R108 width=16..96 · 0.205% … 0.037% · candidate (F001)
+- Screen R100 rank=16,32,64 · 0.21/0.12/0.065% · candidate (F004)
+- Screen R085 rank=16,32,64 · 0.38/0.19/0.094% · keep for later (small savings)
+- Screen R002 rank=96,144,192 · 0.35/0.067/0.023% · candidate (F007)
+- Screen R003 rank=48,96,144 · 0.84/0.32/0.17% · rejected: only 74k parameters at 0.32%
+- Screen R005 rank=96,144,192 · 2.16/0.57/0.26% · rejected: block 0 fc1 is expensive (errors propagate through all blocks)
+- Screen R097 width=128..1344 · 0.18% at 128 · candidate (F002)
+- Screen R090 width=256..1344 · 0.24% at 256 · candidate (F003)
+- Screen R082, R075 width=768..1152 · knee at 1024 · R082 candidate (F005), R075 later
+- Screen R084/R086/R092/R093 ranks · late attention projections low-rank · candidates (F006, F008-F010)
+- Apply F001-F010 (E001-E010) in order of marginal value; all within limits · global error 0.41%, −18.8% parameters, −9.9% MACs

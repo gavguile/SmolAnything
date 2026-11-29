@@ -464,5 +464,137 @@
   "delta1": 0.8820075139932353,
   "params_saved": 73632,
   "local_error": 0.04872474629059843
+ },
+ "R073 rank=153": {
+  "region": "R073",
+  "node": "/backbone/blocks.8/mlp/fc1/MatMul",
+  "spec": "rank=153",
+  "global_error": 0.007181391820231696,
+  "absrel": 0.10716104056595024,
+  "delta_absrel": 3.775186973427325e-05,
+  "delta1": 0.8817151251033211,
+  "params_saved": 295911,
+  "local_error": 0.06150792090837998
+ },
+ "R074 rank=153": {
+  "region": "R074",
+  "node": "/backbone/blocks.8/mlp/fc2/MatMul",
+  "spec": "rank=153",
+  "global_error": 0.003162051762153439,
+  "absrel": 0.1070618244850672,
+  "delta_absrel": -6.14642111487762e-05,
+  "delta1": 0.882001014753148,
+  "params_saved": 295911,
+  "local_error": 0.08201736743505182
+ },
+ "R075 width=1152": {
+  "region": "R075",
+  "node": "/backbone/blocks.8/mlp/fc1/MatMul",
+  "spec": "width=1152",
+  "global_error": 0.0015966852478354703,
+  "absrel": 0.10704852175252336,
+  "delta_absrel": -7.476694369261405e-05,
+  "delta1": 0.8822706178457084,
+  "params_saved": 295296,
+  "local_error": 0.01992241594165573
+ },
+ "R075 width=768": {
+  "region": "R075",
+  "node": "/backbone/blocks.8/mlp/fc1/MatMul",
+  "spec": "width=768",
+  "global_error": 0.0044563086101530374,
+  "absrel": 0.10718380066563321,
+  "delta_absrel": 6.051196941724013e-05,
+  "delta1": 0.8820109302604622,
+  "params_saved": 590592,
+  "local_error": 0.05514162648044121
+ },
+ "R082 width=1152": {
+  "region": "R082",
+  "node": "/backbone/blocks.9/mlp/fc1/MatMul",
+  "spec": "width=1152",
+  "global_error": 0.001439478514921797,
+  "absrel": 0.10715062823146582,
+  "delta_absrel": 2.733953524984567e-05,
+  "delta1": 0.8820726538127852,
+  "params_saved": 295296,
+  "local_error": 0.024131546803137303
+ },
+ "R082 width=768": {
+  "region": "R082",
+  "node": "/backbone/blocks.9/mlp/fc1/MatMul",
+  "spec": "width=768",
+  "global_error": 0.0031262880725080057,
+  "absrel": 0.10714118891546577,
+  "delta_absrel": 1.790021924980012e-05,
+  "delta1": 0.8821445364336883,
+  "params_saved": 590592,
+  "local_error": 0.056215764569372134
+ },
+ "R090 width=1152": {
+  "region": "R090",
+  "node": "/backbone/blocks.10/mlp/fc1/MatMul",
+  "spec": "width=1152",
+  "global_error": 0.00019934147067214453,
+  "absrel": 0.10713174836909461,
+  "delta_absrel": 8.45967287864402e-06,
+  "delta1": 0.8820436828411855,
+  "params_saved": 295296,
+  "local_error": 0.005484840950581706
+ },
+ "R090 width=768": {
+  "region": "R090",
+  "node": "/backbone/blocks.10/mlp/fc1/MatMul",
+  "spec": "width=768",
+  "global_error": 0.0007674105569303633,
+  "absrel": 0.10709954023258675,
+  "delta_absrel": -2.374846362922234e-05,
+  "delta1": 0.8821020285833252,
+  "params_saved": 590592,
+  "local_error": 0.019181244333798923
+ },
+ "R092 rank=144": {
+  "region": "R092",
+  "node": "/backbone/blocks.11/attn/qkv/MatMul",
+  "spec": "rank=144",
+  "global_error": 0.0015595545955555822,
+  "absrel": 0.10708651424809972,
+  "delta_absrel": -3.677444811625574e-05,
+  "delta1": 0.8821859738963854,
+  "params_saved": 221040,
+  "local_error": 0.04962830942558301
+ },
+ "R093 rank=96": {
+  "region": "R093",
+  "node": "/backbone/blocks.11/attn/proj/MatMul",
+  "spec": "rank=96",
+  "global_error": 0.00023956469221719112,
+  "absrel": 0.10711545914992554,
+  "delta_absrel": -7.829546290430422e-06,
+  "delta1": 0.882104073216054,
+  "params_saved": 73632,
+  "local_error": 0.016040905941022438
+ },
+ "R095 rank=153": {
+  "region": "R095",
+  "node": "/backbone/blocks.11/mlp/fc1/MatMul",
+  "spec": "rank=153",
+  "global_error": 0.0005724374827214348,
+  "absrel": 0.10712208825274619,
+  "delta_absrel": -1.2004434697815425e-06,
+  "delta1": 0.8820607064917545,
+  "params_saved": 295911,
+  "local_error": 0.01712355178864649
+ },
+ "R096 rank=153": {
+  "region": "R096",
+  "node": "/backbone/blocks.11/mlp/fc2/MatMul",
+  "spec": "rank=153",
+  "global_error": 9.316381202481359e-05,
+  "absrel": 0.1071189824656928,
+  "delta_absrel": -4.306230523165588e-06,
+  "delta1": 0.8820749932828369,
+  "params_saved": 295911,
+  "local_error": 0.00857022104754022
  }
 }
