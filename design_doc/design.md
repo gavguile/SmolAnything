@@ -221,7 +221,7 @@ Calibration and ground truth come from NYUv2 (§4.6). Because of this, v1 findin
 
 ## 8. Tech Stack
 
-Python, `onnx`, `onnxruntime`, `onnxsim`, `numpy`. Example scripts additionally use `huggingface_hub`, `h5py` (the NYUv2 `.mat` file) and `Pillow`. Claude Code skills for the harness.
+Python 3.13, managed with **uv** (always: `uv sync` to set up, `uv run` to run, `uv add` for dependencies; `pyproject.toml` + `uv.lock` are committed). Core packages: `onnx`, `onnxruntime`, `onnxsim`, `numpy`. Example scripts additionally use `huggingface_hub`, `h5py` (the NYUv2 `.mat` file) and `Pillow`. Claude Code skills for the harness.
 
 ## 9. Later (out of scope for v1)
 

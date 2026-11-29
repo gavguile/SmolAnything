@@ -11,3 +11,13 @@ The project combines:
 ## Layout
 
 - `design_doc/`: design notes and plans.
+
+## Setup
+
+Requires [uv](https://docs.astral.sh/uv/). Python 3.13 is pinned in `.python-version`.
+
+```sh
+uv sync
+```
+
+Run everything with `uv run ...`, and add dependencies with `uv add ...`.
