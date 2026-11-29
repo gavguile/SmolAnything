@@ -52,7 +52,13 @@ def main() -> None:
     gt = np.load(args.data / "test" / "depth.npy", mmap_mode="r")
     n = len(x) if args.n == 0 else min(args.n, len(x))
 
-    session = ort.InferenceSession(str(args.model), providers=["CPUExecutionProvider"])
+    ort.preload_dlls()  # CUDA/cuDNN libraries bundled with onnxruntime-gpu
+    options = ort.SessionOptions()
+    options.log_severity_level = 3  # errors only
+    session = ort.InferenceSession(
+        str(args.model), options, providers=["CUDAExecutionProvider", "CPUExecutionProvider"]
+    )
+    print(f"execution provider: {session.get_providers()[0]}")
     scores = []
     start = time.time()
     for i in range(n):

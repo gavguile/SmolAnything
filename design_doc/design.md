@@ -1,6 +1,6 @@
 # LLM-Assisted Pruning: Design Document
 
-Status: **Draft (v1 scope)**. This document describes one minimal version. Each point has exactly one decision. Anything beyond it is listed in §11 *Later*.
+Status: **Draft (v1 scope)**. This document describes one minimal version. Each point has exactly one decision. Anything beyond it is listed in §12 *Later*.
 
 ## 1. Goal
 
@@ -73,6 +73,8 @@ Also in the repository but not used by the plugin at runtime: the DA3 example (�
 
 **Requirements on the user's machine:** Claude Code and uv. On first use, `bin/lap` lets uv create the environment in `<plugin root>/.venv` from the committed `uv.lock`. Each plugin version gets its own directory, so the environment is rebuilt after an update and cleaned up with the old version.
 
+**Known limitation:** because the plugin contains a `bin/` directory, claude.ai and Cowork don't install it. v1 runs in Claude Code only.
+
 **Releases.**
 - The version is set in `.claude-plugin/plugin.json` and `pyproject.toml`. A test checks that both match. The marketplace entry has no version of its own.
 - A release is: bump the version in both files, commit, then `claude plugin tag --push`, which creates and pushes the git tag `llm-assisted-pruning--v<version>`.
@@ -84,13 +86,28 @@ Everything for one model lives in a **study directory**, whose path the user cho
 
 | Item | Format |
 |---|---|
-| `study.json` | Paths to the model and calibration data, the outputs to evaluate (default: all float outputs), and an optional evaluation command (§5.6) |
+| `study.json` | Configuration of the study, see below |
 | Model | Any valid `.onnx` file, with or without an external data file |
 | Calibration data | A directory with one `<input_name>.npy` per model input. Axis 0 is the model's batch axis; all other axes match the model input. Data is already preprocessed exactly as the model expects |
 | `context.md` | A short description of the model written by the user: what it does, what its inputs and outputs mean. Read by the LLM |
 | `report.md` | The report: one Markdown file (§5.7) |
 | `edits.json` | Every edit applied, in order. Replaying it rebuilds the optimized model |
 | Optimized model | `.onnx`: all applied findings. Rebuilt from the edit log and not stored in git |
+
+**`study.json`** (paths are relative to the study directory):
+
+```json
+{
+  "model": "../models/onnx/model.onnx",
+  "calibration": "../data/calibration",
+  "outputs": ["predicted_depth"],
+  "evaluate": "uv run --group examples ../evaluate.py --model {model}"
+}
+```
+
+- `model`, `calibration`: required.
+- `outputs`: the outputs used for the global error. Optional; default is all float outputs.
+- `evaluate`: optional evaluation command (§5.6). `{model}` is replaced by the path of the model to evaluate. The command runs in the study directory, and its standard output is copied unchanged into the report.
 
 ## 4. Pipeline
 
@@ -179,7 +196,25 @@ The LLM can only edit through these deterministic transforms. Each one is a func
 
 ### 5.5 LLM Harness
 
-Implemented as **Claude Code skills**. Each analysis tool, fit, transform and verification step is a skill the LLM can call. The loop:
+Implemented as **Claude Code skills** that call the command-line tool `lap` (§2). All computation happens in `lap`; the skills contain the instructions for the LLM.
+
+**`lap` commands** (each takes the study directory as its first argument):
+
+| Command | What it does |
+|---|---|
+| `lap init <study>` | Create `study.json` and a `context.md` template |
+| `lap analyze <study>` | Load and simplify the model, find regions, run the analysis (§5.2), write sections 1–3 of `report.md` |
+| `lap fit <study> <region> <replacement>` | Fit a replacement and print its local error and savings. Changes nothing |
+| `lap apply <study> <region> <replacement>` | Fit, apply and verify a replacement (§5.6). On success, append it to `edits.json`; otherwise roll back. Prints the global error |
+| `lap evaluate <study>` | Global error of the current model: `--quick` on the quick subset, otherwise on the full search split |
+| `lap finalize <study>` | Final check of the combined result (§5.6), write the optimized model and section 5 of `report.md` |
+
+**Skills:**
+
+- `setup-study`: helps the user create a study: runs `lap init`, fills in `study.json`, and writes `context.md` together with the user.
+- `optimize`: runs the whole loop below, including `lap finalize` at the end.
+
+The loop:
 
 - **Observe:** read `report.md` and `context.md`.
 - **Hypothesize:** pick a region and a replacement, with a stated reason.
@@ -192,6 +227,8 @@ Implemented as **Claude Code skills**. Each analysis tool, fit, transform and ve
 - After each edit: ONNX checker, shape inference, and a test run in ONNX Runtime.
 - **Quality metric during the loop:** relative error of each evaluated output against the **original model**, ‖y − y_orig‖ / ‖y_orig‖ per sample, averaged over samples. The global error is the largest of these over the evaluated outputs.
 - **Calibration split:** samples are split once **80% search / 20% held-out** with a fixed seed. The loop only uses the search split.
+- **Quick subset:** a fixed subset of **64 search samples** is used to screen candidates (`lap evaluate --quick`, and inside `lap apply` before the full check). A finding becomes `verified` only after the full search split.
+- **Execution:** ONNX Runtime with the CUDA execution provider when an NVIDIA GPU is available, otherwise the CPU. The report records which one was used.
 - **Final check of the combined result:**
   1. Global error on the held-out split.
   2. If `study.json` defines an **evaluation command**, it is run on both the original and the optimized model, and its output is copied into the report. This is how task-specific metrics against ground truth come in (e.g. depth accuracy in the example, §7), without any task-specific code in the tool.
@@ -221,6 +258,8 @@ The report is both the **main output for the developer** and the **working base 
 **Resuming.** A new session starts by reading `report.md` and continues from there. The report is the LLM's memory across sessions.
 
 ## 6. Acceptance Criteria
+
+The two limits below are **provisional**. In milestone M3 (§11) they are calibrated once on the DA3 example, by measuring which global error corresponds to which change in ground-truth AbsRel, and then fixed here.
 
 - A finding is `verified` if the model, with only this finding applied, has a **global error ≤ 0.5%** on the search split, **and** it saves parameters or MACs.
 - The combined result must have a **global error ≤ 2%** on the held-out split. If it fails, the applied finding with the lowest potential is removed, one at a time, until it passes.
@@ -270,9 +309,16 @@ pyproject.toml, uv.lock     Python project; example-only dependencies are in the
 
 ## 10. Tech Stack
 
-Python 3.13, managed with **uv** (always: `uv sync` to set up, `uv run` to run, `uv add` for dependencies; `pyproject.toml` + `uv.lock` are committed). Core packages: `onnx`, `onnxruntime`, `onnxsim`, `numpy`. The DA3 example additionally uses `huggingface_hub`, `h5py`, `scipy` and `Pillow` (dependency group `examples`, not installed for plugin users). Delivered as a Claude Code plugin (§2).
+Python 3.13, managed with **uv** (always: `uv sync` to set up, `uv run` to run, `uv add` for dependencies; `pyproject.toml` + `uv.lock` are committed). Core packages: `onnx`, `onnxruntime-gpu` with its bundled CUDA and cuDNN libraries (plain `onnxruntime` on macOS), `onnxsim`, `numpy`. No system CUDA installation is needed. The DA3 example additionally uses `huggingface_hub`, `h5py`, `scipy` and `Pillow` (dependency group `examples`, not installed for plugin users). Delivered as a Claude Code plugin (§2).
 
-## 11. Later (out of scope for v1)
+## 11. Milestones
+
+1. **M1: loader and regions.** Load, fix shapes, simplify, check outputs are unchanged, find regions. Tests on generated graphs (MLP, residual MLP, small residual CNN). On DA3: 12 × 2 residual branches and 12 MLP pairs are found.
+2. **M2: analysis and report.** `lap init`, `lap analyze`, sections 1–3 of `report.md`.
+3. **M3: fitting, transforms, verification.** `lap fit`, `lap apply`, `lap evaluate`, `lap finalize`, `edits.json` replay. Calibrate the acceptance limits (§6) on DA3.
+4. **M4: skills and first LLM session.** `setup-study` and `optimize` skills, `context.md` for DA3, first full run on the DA3 example, then the first release `v0.1.0`.
+
+## 12. Later (out of scope for v1)
 
 - **Image restoration networks** (e.g. NAFNet) as a second example.
 - Attention-head reduction (needs reliable detection of attention patterns).

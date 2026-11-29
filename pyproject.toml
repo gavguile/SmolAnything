@@ -6,7 +6,8 @@ requires-python = ">=3.13"
 dependencies = [
     "numpy>=2.5.5",
     "onnx>=1.23.2",
-    "onnxruntime>=1.32.0",
+    "onnxruntime>=1.32 ; sys_platform == 'darwin'",
+    "onnxruntime-gpu[cuda,cudnn]>=1.32 ; sys_platform != 'darwin'",
     "onnxsim>=0.8.1",
 ]
 
