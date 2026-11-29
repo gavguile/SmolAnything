@@ -58,7 +58,7 @@ Sparsity is always **structured**. Removing many weights from one layer is fine,
 | Model | `.onnx` | **[OPEN]** Opset range to support; models with external data files (>2 GB)? |
 | Calibration data | `.npy` (one file per model input, or `.npz` keyed by input name) | **[OPEN]** Exact layout; how many samples are needed |
 | Labels (optional) | `.npy` | Lets us check task accuracy, not only how closely outputs match the original |
-| **Report** | HTML (generated from a JSON data store) | Main output, and the shared base for LLM-assisted optimization (§4.7). Contains the analysis of the network plus all findings: for each chunk, what it is, what it could be replaced with (or that it can be removed), local and global error, what it saves, how confident we are, and the LLM's reasoning |
+| **Report** | One self-contained file (Markdown or HTML) | Main output, and the shared base for LLM-assisted optimization (§4.7). Contains the analysis of the network plus all findings: for each chunk, what it is, what it could be replaced with (or that it can be removed), local and global error, what it saves, how confident we are, and the LLM's reasoning |
 | Optimized model | `.onnx` | All accepted replacements applied. Must pass the ONNX checker and run in ONNX Runtime |
 | Edit log | JSON/YAML | Every edit tried, with its metrics; can be replayed |
 
@@ -101,7 +101,7 @@ Sensitivity (on calibration data):
 - Ablation: remove or zero a channel, head or block, then measure how much the outputs change.
 - Per-layer sensitivity curves: output error as a function of how much of the layer is pruned.
 
-The tools write their results into the report data store (§4.7). The LLM reads compact, readable summaries of them. They must never dump raw tensors.
+The tools write their results into the report (§4.7) as compact, readable text and tables. They must never dump raw tensors.
 
 ### 4.3 Regions and Local Approximation
 
@@ -185,17 +185,21 @@ Keep a **classical baseline**: the same analysis and transform tools, driven by 
 
 ### 4.7 Report
 
-The HTML report is both the **main output for the developer** and the **shared working base for LLM-assisted optimization**. The analysis fills it first. The LLM then reads it, decides what to try, and adds its experiments and findings to it. In the end it documents the whole optimization.
+The report is both the **main output for the developer** and the **shared working base for LLM-assisted optimization**. The analysis fills it first. The LLM then reads it, decides what to try, and adds its experiments and findings to it. In the end it documents the whole optimization.
 
-**One source of truth, two views.** All results go into a structured data store (JSON files, one per analysis run / experiment / finding). From this store:
+**One self-contained file.** The report is a single file that the LLM reads and edits directly. There is no separate data store and no rendering step. The format (Markdown or self-contained HTML) matters less than one requirement: **it must be easy for an LLM to read**. In practice that means:
 
-- the **HTML report** is rendered for humans: interactive, with charts and a graph view;
-- **compact text/JSON summaries** are rendered for the LLM. The LLM never has to parse HTML, and both views always show the same data.
+- plain text, headings and tables, with numbers written out rather than only shown in charts;
+- compact: summaries and key statistics, not raw tensors or huge dumps;
+- a consistent structure (fixed section and finding layout) so the LLM can find and update parts reliably;
+- small diffs between versions, so git history stays readable.
+
+Markdown is the default because it meets all of these and diffs cleanly. Charts are optional extras (e.g. embedded images or Mermaid), never the only place a number appears.
 
 **Sections:**
 
 1. **Overview:** model summary (ops, parameters, FLOPs), calibration data used, overall potential found (total savings vs. error).
-2. **Network map:** the graph split into regions, coloured by potential (e.g. green = removable, yellow = approximable, grey = no finding). Click a region to jump to its details.
+2. **Network map:** the graph split into regions, with their potential (e.g. removable / approximable / no finding), as a table and optionally a diagram.
 3. **Per-region analysis:** weight statistics, activation statistics, singular-value spectra, ablation sensitivity, input-space coverage. These are the signals from §4.2.
 4. **Findings:** ranked by potential. Each finding has the chunk, the replacement, local and global error, savings, confidence, the evidence, and the LLM's reasoning. Where useful, it shows several error levels per chunk (e.g. "removable at 0.1% error, rank-16 at 0.02%").
 5. **Combined result:** the set of findings that has been applied and verified *together* in the optimized model, with its global error. Findings are verified individually *and* in combination, because ones that are fine alone can exceed the tolerance together.
@@ -206,17 +210,16 @@ The HTML report is both the **main output for the developer** and the **shared w
 
 The report is a **living document**, not a one-time export. The LLM iterates on it over many sessions: it adds analysis, revises findings, tries new ideas, and marks old ideas as replaced. The developer can follow how the optimization developed.
 
-- **Study directory.** Each optimized model gets a *study*: a directory holding the JSON store, the edit log and the rendered HTML. Large binaries (the ONNX model, calibration data, recorded activations) are **not** stored in it. They are referenced by path and content hash.
+- **Study directory.** Each optimized model gets a *study*: a directory holding the report file and the edit log (JSON, needed to replay edits). Large binaries (the ONNX model, calibration data, recorded activations) are **not** stored in it. They are referenced by path and content hash.
 - **Versioned with git.** Every iteration of the LLM ends with a commit to the study, with a message that summarizes what changed ("v7: tested low-rank on stage 3, two new findings, one rejected"). This gives full history, diffs, and the ability to go back to any earlier state.
 - **Optimized models can be rebuilt instead of stored.** Every version stores the edit log. Applying it to the original model (identified by its hash) rebuilds the optimized model for that version. Fitted weights are deterministic given the calibration data and seed. **[OPEN]** Or store the fitted weights of accepted replacements anyway (small), so rebuilding needs no refit?
 - **Findings are stable and have a lifecycle.** Each finding has a permanent ID and a status: `proposed → verified → applied`, or `rejected` / `superseded by <id>`. Findings are never deleted, only given a new status, so the history stays readable.
-- **What changed is visible in the report.** The HTML shows a version timeline and, for the current version, what is new, changed or rejected since the previous one.
+- **What changed is visible in the report.** The report shows a version timeline and, for the current version, what is new, changed or rejected since the previous one.
 - **Recorded context.** Every version records what it was produced with: tool version (git commit of this repo), model hash, calibration-data hash, and the LLM model used. Results from different setups are never mixed up silently.
 - **Resuming.** A new LLM session starts by reading the current version of the report (via its compact summary) and continues from there. The report is the LLM's memory across sessions.
 
 **[OPEN]** Where studies live: a separate git repo per study (keeps this tool repo clean, easy to share with the model's developer), or a `studies/` folder inside this repo?
 
-**[OPEN]** Rendering: a static, self-contained HTML file (easy to share, no server) vs. a small local web app. A static file is the default.
 
 ## 5. Acceptance Criteria
 
