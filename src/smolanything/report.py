@@ -55,7 +55,7 @@ def template(title: str) -> str:
 
 
 def update(path: Path, sections: dict[int, str], title: str) -> None:
-    text = path.read_text() if path.exists() else template(title)
+    text = path.read_text(encoding="utf-8") if path.exists() else template(title)
     for n, body in sections.items():
         pattern = re.compile(re.escape(begin(n)) + r".*?" + re.escape(end(n)), re.S)
         block = f"{begin(n)}\n{body.rstrip()}\n{end(n)}"
@@ -63,7 +63,7 @@ def update(path: Path, sections: dict[int, str], title: str) -> None:
             text = pattern.sub(lambda _m: block, text, count=1)
         else:
             text = text.rstrip() + f"\n\n## {TITLES[n]}\n\n{block}\n"
-    path.write_text(text)
+    path.write_text(text, encoding="utf-8", newline="\n")
 
 
 # ----------------------------------------------------------------- format

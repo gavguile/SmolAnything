@@ -87,7 +87,7 @@ def test_width_with_explicit_channels(tmp_path):
     g, regions, ctx, calib, ref = _setup(models.silu_mlp(), tmp_path)
     pair = next(r for r in regions if r.level == "pair")
     f = tmp_path / "keep.json"
-    f.write_text(json.dumps(list(range(0, 32, 2))))
+    f.write_text(json.dumps(list(range(0, 32, 2))), encoding="utf-8", newline="\n")
     g2, fitted = _edit(g, pair, f"width=@{f}", ctx)
     assert fitted.arrays["keep"].tolist() == list(range(0, 32, 2))
 

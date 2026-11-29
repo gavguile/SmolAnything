@@ -36,7 +36,7 @@ def main() -> None:
         if not (args.out / f).is_file():
             raise SystemExit(f"missing after download: {args.out / f}")
 
-    (args.out / "source.json").write_text(json.dumps({"repo_id": REPO_ID, "commit": commit}, indent=2) + "\n")
+    (args.out / "source.json").write_text(json.dumps({"repo_id": REPO_ID, "commit": commit}, indent=2) + "\n", encoding="utf-8", newline="\n")
     print(f"Downloaded {REPO_ID}@{commit[:12]} to {args.out}")
 
 

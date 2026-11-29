@@ -1,0 +1,5 @@
+# Line endings: the sh launcher must keep LF on Windows checkouts, the cmd launcher CRLF.
+* text=auto
+bin/smol text eol=lf
+*.sh text eol=lf
+*.cmd text eol=crlf

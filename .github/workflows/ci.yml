@@ -5,17 +5,31 @@ on:
   pull_request:
 
 jobs:
-  test-and-validate:
-    runs-on: ubuntu-latest
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
       - name: Tests
         run: uv run --locked pytest -q
-      - name: CLI entry point
+      - name: CLI entry point (sh)
+        shell: bash
         run: bin/smol --version
+      - name: CLI entry point (cmd)
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: bin\smol.cmd --version
+
+  validate-plugin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
       - name: Validate Claude Code plugin and marketplace
         run: |
           npx -y @anthropic-ai/claude-code@2.1.332 plugin validate --strict .

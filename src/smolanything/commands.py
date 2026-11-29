@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shlex
 import subprocess
 import sys
@@ -33,7 +34,7 @@ def _title(ws: Workspace) -> str:
 
 
 def _notes(ws: Workspace) -> dict:
-    return json.loads((ws.cache / "base.json").read_text())["notes"]
+    return json.loads((ws.cache / "base.json").read_text(encoding="utf-8"))["notes"]
 
 
 def _refresh_overview_and_map(ws: Workspace, cur=None) -> None:
@@ -62,7 +63,7 @@ def cmd_analyze(study_dir: str, force: bool = False) -> int:
     ws.check_log_hashes()
     progress("analysis")
     stats = analysis.analyze(ws, progress)
-    (ws.cache / "analysis.json").write_text(json.dumps(stats, indent=1))
+    (ws.cache / "analysis.json").write_text(json.dumps(stats, indent=1), encoding="utf-8", newline="\n")
     cur = ws.current()
     err = ws.error(cur, ws.log.edits, "search")
     report.update(ws.study.report_path, {
@@ -191,7 +192,7 @@ def cmd_apply(study_dir: str, region_id: str, replacement: str, finding: str) ->
     ws.log.edits.append(cand)
     ws.log.save(ws.study.edits_path)
     g2.save(ws.cache / "current.onnx")
-    (ws.cache / "current.json").write_text(json.dumps({"key": chain_key(ws.log.edits)}))
+    (ws.cache / "current.json").write_text(json.dumps({"key": chain_key(ws.log.edits)}), encoding="utf-8", newline="\n")
     _refresh_overview_and_map(ws, g2)
     say(f"APPLIED as {cand.id} (finding {finding}). Global error now {report.pct(cand.global_error_after)} on the "
         f"search split; remaining budget to the combined limit {report.pct(ws.study.combined_limit - cand.global_error_after)}.")
@@ -238,8 +239,13 @@ def _potential(e: Edit) -> float:
     return e.params_saved / (max(e.error_increase, 0.0) + 1e-4)
 
 
+def quote_path(path) -> str:
+    """Quote a path for the platform shell that runs the evaluate command (cmd.exe on Windows, sh elsewhere)."""
+    return subprocess.list2cmdline([str(path)]) if os.name == "nt" else shlex.quote(str(path))
+
+
 def _run_eval(ws: Workspace, model_path) -> str:
-    cmd = ws.study.evaluate_cmd.replace("{model}", shlex.quote(str(model_path)))
+    cmd = ws.study.evaluate_cmd.replace("{model}", quote_path(model_path))
     try:
         r = subprocess.run(cmd, shell=True, cwd=ws.study.root, capture_output=True, text=True, timeout=EVAL_TIMEOUT)
     except subprocess.TimeoutExpired:

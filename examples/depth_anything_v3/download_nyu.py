@@ -147,7 +147,7 @@ def main() -> None:
         "train_indices": train.tolist(),
         "test_indices": test.tolist(),
     }
-    (args.out / "meta.json").write_text(json.dumps(meta, indent=2) + "\n")
+    (args.out / "meta.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8", newline="\n")
 
     if args.delete_raw:
         for name in SOURCES:

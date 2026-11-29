@@ -50,7 +50,7 @@ def main() -> None:
     args = ap.parse_args()
     ws = Workspace(Study.load(args.study))
     base = ws.base
-    done = json.loads(args.out.read_text()) if args.out.exists() else {}
+    done = json.loads(args.out.read_text(encoding="utf-8")) if args.out.exists() else {}
     base_abs, base_d1 = evaluate_session(make_session(base.model.SerializeToString()))
     done["_base"] = {"absrel": base_abs, "delta1": base_d1}
     items = sweep(ws)
@@ -74,7 +74,7 @@ def main() -> None:
                      "absrel": absrel, "delta_absrel": absrel - base_abs, "delta1": d1,
                      "params_saved": metrics.count_params(base) - metrics.count_params(g),
                      "local_error": fitted.meta.get("local_error")}
-        args.out.write_text(json.dumps(done, indent=1))
+        args.out.write_text(json.dumps(done, indent=1), encoding="utf-8", newline="\n")
         print(f"[{k}/{len(items)}] {key}: global {100 * err:.3f}% ΔAbsRel {absrel - base_abs:+.5f} "
               f"({time.time() - t:.0f}s)", flush=True)
 

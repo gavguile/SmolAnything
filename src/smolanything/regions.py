@@ -305,11 +305,11 @@ def detect_regions(g: Graph) -> list[Region]:
 
 
 def save_regions(regions: list[Region], path: Path) -> None:
-    path.write_text(json.dumps([asdict(r) for r in regions], indent=1))
+    path.write_text(json.dumps([asdict(r) for r in regions], indent=1), encoding="utf-8", newline="\n")
 
 
 def load_regions(path: Path) -> list[Region]:
-    return [Region(**d) for d in json.loads(path.read_text())]
+    return [Region(**d) for d in json.loads(path.read_text(encoding="utf-8"))]
 
 
 def linear_from_info(info: dict) -> LinearOp:

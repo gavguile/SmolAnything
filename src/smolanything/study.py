@@ -76,7 +76,7 @@ class Study:
         cfg_path = root / CONFIG
         if not cfg_path.is_file():
             raise StudyError(f"{cfg_path} not found. Create a study with `smol init`.")
-        cfg = json.loads(cfg_path.read_text())
+        cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
         unknown = set(cfg) - KNOWN_KEYS
         if unknown:
             raise StudyError(f"unknown keys in {CONFIG}: {sorted(unknown)}")
@@ -122,14 +122,14 @@ class Study:
                 return os.path.relpath(p, root)
 
         cfg = {"model": rel(model), "calibration": rel(calibration)}
-        cfg_path.write_text(json.dumps(cfg, indent=2) + "\n")
+        cfg_path.write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8", newline="\n")
         if not (root / CONTEXT).exists():
-            (root / CONTEXT).write_text(CONTEXT_TEMPLATE)
+            (root / CONTEXT).write_text(CONTEXT_TEMPLATE, encoding="utf-8", newline="\n")
         if not (root / EDITS).exists():
-            (root / EDITS).write_text(json.dumps({"version": 1, "edits": []}, indent=2) + "\n")
+            (root / EDITS).write_text(json.dumps({"version": 1, "edits": []}, indent=2) + "\n", encoding="utf-8", newline="\n")
         gi = root / ".gitignore"
         if not gi.exists():
-            gi.write_text(".smol/\n*.onnx\n*.onnx.data\n")
+            gi.write_text(".smol/\n*.onnx\n*.onnx.data\n", encoding="utf-8", newline="\n")
         return cls.load(root)
 
 
@@ -142,7 +142,7 @@ def file_hash(path: Path, cache_file: Path | None = None) -> str:
     key = "|".join(f"{f}:{f.stat().st_size}:{f.stat().st_mtime_ns}" for f in files)
     cache = {}
     if cache_file is not None and cache_file.exists():
-        cache = json.loads(cache_file.read_text())
+        cache = json.loads(cache_file.read_text(encoding="utf-8"))
         if key in cache:
             return cache[key]
     h = hashlib.sha256()
@@ -153,7 +153,7 @@ def file_hash(path: Path, cache_file: Path | None = None) -> str:
     digest = h.hexdigest()
     if cache_file is not None:
         cache[key] = digest
-        cache_file.write_text(json.dumps(cache, indent=1))
+        cache_file.write_text(json.dumps(cache, indent=1), encoding="utf-8", newline="\n")
     return digest
 
 

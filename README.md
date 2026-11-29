@@ -54,6 +54,8 @@ Everything is recorded in `report.md` (findings with evidence and reasoning, exp
 
 This repository is a Claude Code plugin and its own marketplace. Requires [uv](https://docs.astral.sh/uv/) (an NVIDIA GPU is used automatically when available).
 
+Runs on Linux (x86_64, aarch64), Windows (x64) and macOS (Apple Silicon, macOS 14 or later); CI tests all three. An NVIDIA GPU is used on Linux and Windows when available, everything else runs on the CPU. On Windows, the command is `bin/smol` in Git Bash (the shell Claude Code uses there) and `bin\smol.cmd` in cmd.exe or PowerShell. Intel Macs and Windows on ARM are not supported, because ONNX Runtime publishes no matching packages.
+
 ```
 /plugin install smolanything --marketplace gavguile/SmolAnything
 ```
@@ -97,7 +99,7 @@ uv run --group examples examples/depth_anything_v3/make_figure.py      # the com
 
 ## Layout
 
-- `.claude-plugin/`, `skills/`, `bin/smol`, `src/smolanything/`: the plugin (manifests, LLM skills, command-line tool, Python package).
+- `.claude-plugin/`, `skills/`, `bin/smol` (`bin/smol.cmd` on Windows), `src/smolanything/`: the plugin (manifests, LLM skills, command-line tool, Python package).
 - `examples/`: model-specific examples (download scripts, evaluation, studies).
 - `tests/`: unit tests on small ONNX models generated in code.
 - `design_doc/`: [design document](design_doc/design.md) and [implementation plan](design_doc/implementation_plan.md).

@@ -42,7 +42,7 @@ class Spec:
         if text.startswith("width="):
             v = text[len("width="):]
             if v.startswith("@"):
-                ch = json.loads(Path(v[1:]).read_text())
+                ch = json.loads(Path(v[1:]).read_text(encoding="utf-8"))
                 if not isinstance(ch, list) or not all(isinstance(c, int) for c in ch):
                     raise TransformError("width=@file must contain a JSON list of channel indices")
                 return cls("width", channels=sorted(set(ch)))

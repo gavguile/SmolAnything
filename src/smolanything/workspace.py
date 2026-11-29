@@ -57,7 +57,7 @@ class EditLog:
     def load(cls, path: Path) -> EditLog:
         if not path.exists():
             return cls()
-        d = json.loads(path.read_text())
+        d = json.loads(path.read_text(encoding="utf-8"))
         return cls(d.get("base_model_sha256"), d.get("calibration_sha256"), [Edit(**e) for e in d.get("edits", [])])
 
     def save(self, path: Path) -> None:
@@ -66,7 +66,7 @@ class EditLog:
         text = json.dumps(d, indent=2)
         # Keep channel lists on one line so the file stays readable.
         text = re.sub(r"\[\s*(\d+(?:,\s*\d+)*)\s*\]", lambda m: "[" + ", ".join(m.group(1).split()).replace(",,", ",") + "]", text)
-        path.write_text(text + "\n")
+        path.write_text(text + "\n", encoding="utf-8", newline="\n")
 
     def next_id(self) -> str:
         n = max([int(e.id[1:]) for e in self.edits] + [0]) + 1
@@ -121,7 +121,7 @@ class Workspace:
         p = self._base_meta_path()
         if not p.exists() or not (self.cache / "base.onnx").exists():
             return False
-        meta = json.loads(p.read_text())
+        meta = json.loads(p.read_text(encoding="utf-8"))
         mh, ch = self.hashes()
         return meta.get("model") == mh and meta.get("calibration") == ch and meta.get("loader") == LOADER_VERSION
 
@@ -129,7 +129,7 @@ class Workspace:
         """Build base model, regions and reference outputs if missing or outdated. Returns loader notes."""
         meta_p = self._base_meta_path()
         if not force and self.base_is_current():
-            return json.loads(meta_p.read_text())["notes"]
+            return json.loads(meta_p.read_text(encoding="utf-8"))["notes"]
         for f in self.cache.glob("*"):
             if f.is_file() and f.name != "hashes.json":
                 f.unlink()
@@ -151,7 +151,7 @@ class Workspace:
             np.savez(self.cache / f"reference_{split}.npz", **{_key(k): v for k, v in ref.items()})
         notes["seconds"] = round(time.time() - t, 1)
         mh, ch = self.hashes()
-        meta_p.write_text(json.dumps({"model": mh, "calibration": ch, "loader": LOADER_VERSION, "notes": notes}, indent=1))
+        meta_p.write_text(json.dumps({"model": mh, "calibration": ch, "loader": LOADER_VERSION, "notes": notes}, indent=1), encoding="utf-8", newline="\n")
         if self.log.base_model_sha256 is None:
             self.log.base_model_sha256, self.log.calibration_sha256 = mh, ch
             self.log.save(self.study.edits_path)
@@ -192,8 +192,8 @@ class Workspace:
             sel = [pos[i] for i in self.splits.quick]
             return {n: v[sel] for n, v in search.items()}
         if split not in self._refs:
-            data = np.load(self.cache / f"reference_{split}.npz")
-            self._refs[split] = {n: data[_key(n)] for n in self.output_names()}
+            with np.load(self.cache / f"reference_{split}.npz") as data:  # closed at once: Windows cannot delete open files
+                self._refs[split] = {n: data[_key(n)] for n in self.output_names()}
         return self._refs[split]
 
     # ------------------------------------------------------- edits / state
@@ -268,9 +268,9 @@ class Workspace:
         p = self._fit_cache(prior, edit)
         if not p.exists():
             return None
-        d = np.load(p)
-        arrays = {k: d[k] for k in d.files if not k.startswith("__")}
-        return T.Fitted(str(d["__spec__"]), arrays, json.loads(str(d["__meta__"])))
+        with np.load(p) as d:
+            arrays = {k: d[k] for k in d.files if not k.startswith("__")}
+            return T.Fitted(str(d["__spec__"]), arrays, json.loads(str(d["__meta__"])))
 
     def build(self, edits: list[Edit], progress=None) -> Graph:
         """Base model with `edits` applied in order (fitted weights from cache, refit if missing)."""
@@ -279,7 +279,7 @@ class Workspace:
         cur_meta = self.cache / "current.json"
         if not edits:
             return self.base
-        if cur_p.exists() and cur_meta.exists() and json.loads(cur_meta.read_text()).get("key") == key:
+        if cur_p.exists() and cur_meta.exists() and json.loads(cur_meta.read_text(encoding="utf-8")).get("key") == key:
             g = Graph(onnx.load(str(cur_p)))
             g.infer()
             return g
@@ -294,7 +294,7 @@ class Workspace:
                 self.save_fit(edits[:k], e, fitted)
             T.apply(g, region, fitted)
         g.save(cur_p)
-        cur_meta.write_text(json.dumps({"key": key}))
+        cur_meta.write_text(json.dumps({"key": key}), encoding="utf-8", newline="\n")
         return g
 
     def current(self) -> Graph:
@@ -304,7 +304,7 @@ class Workspace:
     def error(self, graph: Graph, edits: list[Edit] | None, split: str, session=None) -> float:
         """Global error of `graph`; cached per (edit chain, split) when `edits` identifies the graph."""
         cache_p = self.cache / "errors.json"
-        cache = json.loads(cache_p.read_text()) if cache_p.exists() else {}
+        cache = json.loads(cache_p.read_text(encoding="utf-8")) if cache_p.exists() else {}
         key = chain_key(edits) + ":" + split if edits is not None else None
         if key and key in cache:
             return cache[key]
@@ -313,7 +313,7 @@ class Workspace:
         e = metrics.global_error(errs)
         if key:
             cache[key] = e
-            cache_p.write_text(json.dumps(cache, indent=1))
+            cache_p.write_text(json.dumps(cache, indent=1), encoding="utf-8", newline="\n")
         return e
 
 

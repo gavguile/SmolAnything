@@ -43,11 +43,17 @@ def evaluate(pred: np.ndarray, gt: np.ndarray) -> tuple[float, float]:
 
 def make_session(model) -> ort.InferenceSession:
     """model: path or serialized bytes. CUDA with TF32 disabled (exact), CPU fallback."""
-    ort.preload_dlls()  # CUDA/cuDNN libraries bundled with onnxruntime-gpu
+    if hasattr(ort, "preload_dlls"):  # CUDA/cuDNN libraries bundled with onnxruntime-gpu (not on macOS)
+        try:
+            ort.preload_dlls()
+        except Exception:  # noqa: BLE001 - no GPU libraries: CPU
+            pass
     ort.set_default_logger_severity(3)
     options = ort.SessionOptions()
     options.log_severity_level = 3  # errors only
     providers = [("CUDAExecutionProvider", {"use_tf32": "0"}), "CPUExecutionProvider"]
+    if "CUDAExecutionProvider" not in ort.get_available_providers():
+        providers = providers[1:]
     return ort.InferenceSession(model if isinstance(model, bytes) else str(model), options, providers=providers)
 
 
