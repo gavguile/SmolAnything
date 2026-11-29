@@ -29,6 +29,8 @@ class _Acc:
         self.norm_sum = 0.0
 
     def add(self, a: np.ndarray, rows_fn) -> None:
+        if self.layout == "auto":
+            self.layout = "nchw" if a.ndim == 4 else "last"
         if self.layout == "nchw":
             x = a[0].reshape(a.shape[1], -1).T
         else:
@@ -107,10 +109,8 @@ def analyze(ws, progress: Callable[[str], None] | None = None) -> dict:
             a = linear_op(g, g.node_by_name[r.info["a"]])
             want(r.info["hidden_tensor"], _layout(g, a), False)
         else:
-            skip_shape = g.shape(r.info["skip"]) or ()
-            layout = "nchw" if len(skip_shape) == 4 else "last"
-            want(r.info["skip"], layout, False)
-            want(r.info["branch_output"], layout, False)
+            want(r.info["skip"], "auto", False)
+            want(r.info["branch_output"], "auto", False)
     accs = stream_stats(g, calib, quick, wanted, progress)
 
     out: dict[str, dict] = {}

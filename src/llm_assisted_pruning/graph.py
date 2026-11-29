@@ -16,6 +16,8 @@ class Graph:
         self._shapes: dict[str, tuple[int, ...]] | None = None
         self._value_infos: dict[str, onnx.ValueInfoProto] | None = None
         self._const_cache: dict[str, np.ndarray] = {}
+        self._runtime_shapes: dict[str, tuple[int, ...]] = {}
+        self._runtime_filled = False
         self.reindex()
 
     # ------------------------------------------------------------------ index
@@ -42,6 +44,8 @@ class Graph:
     def invalidate(self) -> None:
         self._shapes = None
         self._value_infos = None
+        self._runtime_shapes = {}
+        self._runtime_filled = False
         self.reindex()
 
     def copy(self) -> Graph:
@@ -49,6 +53,8 @@ class Graph:
         m.CopyFrom(self.model)
         g = Graph(m)
         g._const_cache = dict(self._const_cache)
+        g._runtime_shapes = dict(self._runtime_shapes)
+        g._runtime_filled = self._runtime_filled
         return g
 
     # -------------------------------------------------------------- constants
@@ -153,6 +159,8 @@ class Graph:
         self.model.graph.value_info.extend(inferred.graph.value_info)
         self._shapes = None
         self._value_infos = None
+        self._runtime_shapes = {}
+        self._runtime_filled = False
 
     def value_infos(self) -> dict[str, onnx.ValueInfoProto]:
         if self._value_infos is None:
@@ -162,7 +170,29 @@ class Graph:
             self._value_infos = {v.name: v for v in list(g.value_info) + list(g.input) + list(g.output)}
         return self._value_infos
 
+    def fill_runtime_shapes(self, sample: dict) -> None:
+        """Complete missing shapes of linear-op tensors by running the model once (shape inference can stop
+        early, e.g. after Resize ops with computed sizes)."""
+        from . import runtime
+
+        if getattr(self, "_runtime_filled", False):
+            return
+        needed = []
+        for n in self.model.graph.node:
+            if n.op_type in ("MatMul", "Gemm", "Conv", "ConvTranspose"):
+                for t in (n.input[0], n.output[0]):
+                    if t and t not in self.inits and self.shape(t) is None:
+                        needed.append(t)
+        if needed:
+            needed = sorted(set(needed))
+            sess = runtime.make_session(runtime.with_outputs(self.model, needed, self.value_infos()))
+            vals = sess.run(needed, sample)
+            self._runtime_shapes.update({t: tuple(v.shape) for t, v in zip(needed, vals)})
+        self._runtime_filled = True
+
     def shape(self, name: str) -> tuple[int, ...] | None:
+        if name in self._runtime_shapes:
+            return self._runtime_shapes[name]
         if name in self.inits:
             return tuple(self.inits[name].dims)
         vi = self.value_infos().get(name)

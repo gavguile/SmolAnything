@@ -205,6 +205,9 @@ class Workspace:
                 touched.setdefault(n, e.id)
         return touched
 
+    def macs(self, graph: Graph) -> int:
+        return metrics.count_macs(graph, self.calib.sample(self.splits.quick[0]))
+
     def evaluated_nodes(self) -> set[str]:
         """Nodes that can influence at least one evaluated output."""
         if getattr(self, "_live", None) is None:

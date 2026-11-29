@@ -596,5 +596,60 @@
   "delta1": 0.8820749932828369,
   "params_saved": 295911,
   "local_error": 0.00857022104754022
+ },
+ "R097 width=1152": {
+  "region": "R097",
+  "node": "/backbone/blocks.11/mlp/fc1/MatMul",
+  "spec": "width=1152",
+  "global_error": 4.224964921846812e-05,
+  "absrel": 0.1071228931831703,
+  "delta_absrel": -3.9551304567564394e-07,
+  "delta1": 0.8820693593261912,
+  "params_saved": 295296,
+  "local_error": 0.001588431364767088
+ },
+ "R097 width=768": {
+  "region": "R097",
+  "node": "/backbone/blocks.11/mlp/fc1/MatMul",
+  "spec": "width=768",
+  "global_error": 0.0003533194346884981,
+  "absrel": 0.10711695160716772,
+  "delta_absrel": -6.337089048250033e-06,
+  "delta1": 0.8821011953474165,
+  "params_saved": 590592,
+  "local_error": 0.006335527598910743
+ },
+ "R102 width=576": {
+  "region": "R102",
+  "node": "/cam_dec/backbone/backbone.0/Gemm",
+  "spec": "width=576",
+  "global_error": 0.0,
+  "absrel": 0.10712328869621597,
+  "delta_absrel": 0.0,
+  "delta1": 0.8820681735673985,
+  "params_saved": 295104,
+  "local_error": 1.696937983432123e-06
+ },
+ "R102 width=384": {
+  "region": "R102",
+  "node": "/cam_dec/backbone/backbone.0/Gemm",
+  "spec": "width=384",
+  "global_error": 0.0,
+  "absrel": 0.10712328869621597,
+  "delta_absrel": 0.0,
+  "delta1": 0.8820681735673985,
+  "params_saved": 590208,
+  "local_error": 2.4152162375920473e-06
+ },
+ "R108 width=288": {
+  "region": "R108",
+  "node": "/head/resize_layers.3/Conv",
+  "spec": "width=288",
+  "global_error": 8.971469902286726e-05,
+  "absrel": 0.1071225583057748,
+  "delta_absrel": -7.303904411698481e-07,
+  "delta1": 0.8820669237135345,
+  "params_saved": 387104,
+  "local_error": 0.0006517013195808307
  }
 }

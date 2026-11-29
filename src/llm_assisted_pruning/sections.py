@@ -32,7 +32,7 @@ def overview(ws, notes: dict, cur: Graph, err_search: float, err_heldout: float 
     mh, ch = ws.hashes()
     base = ws.base
     p0, p1 = metrics.count_params(base), metrics.count_params(cur)
-    m0, m1 = metrics.count_macs(base), metrics.count_macs(cur)
+    m0, m1 = ws.macs(base), ws.macs(cur)
 
     def saved(a: int, b: int) -> str:
         return f"{big(a - b)} ({pct((a - b) / a) if a else '–'})"
@@ -138,7 +138,7 @@ def analysis_tables(ws, stats: dict) -> str:
 def combined(ws, edits, err_search: float, err_heldout: float, base: Graph, cur: Graph, dropped: list[str],
              evals: list[tuple[str, str]], edited: Graph | None = None) -> str:
     p0, p1 = metrics.count_params(base), metrics.count_params(cur)
-    m0, m1 = metrics.count_macs(base), metrics.count_macs(cur)
+    m0, m1 = ws.macs(base), ws.macs(cur)
     split = ""
     if edited is not None and edited is not cur:
         pe = metrics.count_params(edited)

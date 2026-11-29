@@ -62,7 +62,10 @@ def count_params(graph: Graph) -> int:
     return int(sum(int(np.prod(graph.inits[t].dims)) for t in counted if graph.inits[t].data_type in FLOAT_TYPES))
 
 
-def count_macs(graph: Graph) -> int:
+def count_macs(graph: Graph, sample: dict | None = None) -> int:
+    """MACs of MatMul/Gemm/Conv ops. With a calibration sample, missing shapes are filled by one model run."""
+    if sample is not None:
+        graph.fill_runtime_shapes(sample)
     total = 0
     for n in graph.model.graph.node:
         if n.op_type == "MatMul":

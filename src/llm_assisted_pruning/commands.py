@@ -73,7 +73,7 @@ def cmd_analyze(study_dir: str, force: bool = False) -> int:
     counts = {lvl: sum(1 for r in ws.regions if r.level == lvl) for lvl in ("linear", "pair", "branch")}
     say(f"Analyzed {ws.study.model_path.name} in {time.time() - t:.0f}s: {len(ws.regions)} regions "
         f"({counts['linear']} linear, {counts['pair']} pairs, {counts['branch']} branches).")
-    say(f"Parameters {report.big(metrics.count_params(ws.base))}, MACs {report.big(metrics.count_macs(ws.base))}. "
+    say(f"Parameters {report.big(metrics.count_params(ws.base))}, MACs {report.big(ws.macs(ws.base))}. "
         f"Current global error (search): {report.pct(err)} with {len(ws.log.edits)} edits.")
     say(f"Report sections 1-3 written to {ws.study.report_path}.")
     return 0
@@ -99,7 +99,7 @@ class _Trial:
         self.cur = ws.current()
         self.err_cur = ws.error(self.cur, self.edits, self.split)
         self.ctx = ws.fit_context(self.split)
-        self.p_cur, self.m_cur = metrics.count_params(self.cur), metrics.count_macs(self.cur)
+        self.p_cur, self.m_cur = metrics.count_params(self.cur), ws.macs(self.cur)
 
     def run(self, spec: T.Spec):
         T.check_level(self.region, spec)
@@ -120,7 +120,7 @@ class _Trial:
         cand.error_increase = err_new - self.err_cur
         cand.global_error_after = err_new
         cand.params_saved = self.p_cur - metrics.count_params(g2)
-        cand.macs_saved = self.m_cur - metrics.count_macs(g2)
+        cand.macs_saved = self.m_cur - ws.macs(g2)
         cand.local_error = fitted.meta.get("local_error")
         return fitted, cand, g2
 
@@ -136,7 +136,7 @@ def _print_header(tr: _Trial) -> None:
 
 
 def _print_table(ws: Workspace, rows: list[tuple[T.Fitted, Edit]]) -> None:
-    p_base, m_base = metrics.count_params(ws.base), metrics.count_macs(ws.base)
+    p_base, m_base = metrics.count_params(ws.base), ws.macs(ws.base)
     table = []
     for fitted, c in rows:
         per = c.params_saved / max(100 * c.error_increase, 1e-3) / 1000 if c.params_saved > 0 else 0
@@ -205,7 +205,7 @@ def cmd_evaluate(study_dir: str, quick: bool) -> int:
     split = "quick" if quick else "search"
     err = ws.error(cur, ws.log.edits, split)
     p0, p1 = metrics.count_params(ws.base), metrics.count_params(cur)
-    m0, m1 = metrics.count_macs(ws.base), metrics.count_macs(cur)
+    m0, m1 = ws.macs(ws.base), ws.macs(cur)
     say(f"{len(ws.log.edits)} edits · global error ({split}): {report.pct(err)} · remaining budget to the combined "
         f"limit: {report.pct(COMBINED_LIMIT - err)}")
     say(f"parameters {report.big(p1)} of {report.big(p0)} (−{report.pct((p0 - p1) / p0)}) · MACs {report.big(m1)} of "

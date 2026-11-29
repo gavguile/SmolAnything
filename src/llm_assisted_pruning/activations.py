@@ -91,16 +91,19 @@ class Request:
     extract: Extractor  # (array, row indices) -> [n, features]
 
 
-def collect(graph: Graph, calib, indices: list[int], requests: dict[str, Request], rows_per_sample: Callable[[int], np.ndarray],
-            session=None) -> dict[str, np.ndarray]:
-    """Run `graph` on the samples and gather rows for every request. rows_per_sample(sample) gives row indices."""
+def collect(graph: Graph, calib, indices: list[int], requests: dict[str, Request],
+            rows_per_sample: Callable[[int, dict[str, np.ndarray]], np.ndarray], session=None) -> dict[str, np.ndarray]:
+    """Run `graph` on the samples and gather rows for every request.
+
+    rows_per_sample(sample, arrays) returns the row indices for that sample; it gets the captured arrays so the
+    number of rows comes from the real tensors (shape inference is not always complete)."""
     tensors = sorted({r.tensor for r in requests.values()})
     model = runtime.with_outputs(graph.model, tensors, graph.value_infos())
     sess = session or runtime.make_session(model)
     out: dict[str, list[np.ndarray]] = {k: [] for k in requests}
     for i in indices:
         vals = dict(zip(tensors, sess.run(tensors, calib.sample(i))))
-        rows = rows_per_sample(i)
+        rows = rows_per_sample(i, vals)
         for k, r in requests.items():
             out[k].append(r.extract(vals[r.tensor], rows).astype(np.float32))
     return {k: np.concatenate(v, axis=0) for k, v in out.items()}
@@ -119,22 +122,21 @@ def capture_xy(cur: Graph, base: Graph, lo: LinearOp, x_tensor: str, y_tensor: s
                max_rows: int, seed: int, base_session=None) -> tuple[np.ndarray, np.ndarray]:
     """X from the current model (sequential fitting), Y from the base model, at identical rows."""
     rx, ry, kind, geom = linear_io_requests(cur, lo, x_tensor, y_tensor)
-    shape = cur.shape(lo.output) or base.shape(lo.output)
-    if shape is None:
-        raise ValueError(f"unknown shape of {lo.output}")
-    in_shape = cur.shape(x_tensor)
-    if kind == "conv":
-        n = int(np.prod(geom.out_hw(in_shape[2], in_shape[3])))
-    else:
-        n = int(np.prod(shape[:-1]))
     k = max(1, -(-max_rows // max(1, len(indices))))
 
-    def rows(i: int) -> np.ndarray:
-        return choose_rows(n, k, seed, i)
+    def n_rows(vals: dict[str, np.ndarray]) -> int:
+        if x_tensor in vals:
+            a = vals[x_tensor]
+            return int(np.prod(geom.out_hw(a.shape[2], a.shape[3]))) if kind == "conv" else int(np.prod(a.shape[:-1]))
+        a = vals[y_tensor]
+        return int(a.shape[2] * a.shape[3]) if kind == "conv" else int(np.prod(a.shape[:-1]))
+
+    def rows(i: int, vals: dict[str, np.ndarray]) -> np.ndarray:
+        return choose_rows(n_rows(vals), k, seed, i)
 
     if cur is base:
-        both = collect(cur, calib, indices, {"x": rx, "y": ry}, rows, session=None)
+        both = collect(cur, calib, indices, {"x": rx, "y": ry}, rows)
         return both["x"], both["y"]
     x = collect(cur, calib, indices, {"x": rx}, rows)["x"]
-    y = collect(base, calib, indices, {"y": ry}, rows, session=None)["y"]
+    y = collect(base, calib, indices, {"y": ry}, rows)["y"]
     return x, y
