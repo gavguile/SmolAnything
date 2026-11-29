@@ -58,7 +58,7 @@ Sparsity is always **structured**. Removing many weights from one layer is fine,
 | Model | `.onnx` | **[OPEN]** Opset range to support; models with external data files (>2 GB)? |
 | Calibration data | `.npy` (one file per model input, or `.npz` keyed by input name) | **[OPEN]** Exact layout; how many samples are needed |
 | Labels (optional) | `.npy` | Lets us check task accuracy, not only how closely outputs match the original |
-| **Findings report** | Markdown (+ JSON) | Main output. For each chunk: what it is, what it could be replaced with (or that it can be removed), local and global error, what it saves, and how confident we are |
+| **Report** | HTML (generated from a JSON data store) | Main output, and the shared base for LLM-assisted optimization (§4.7). Contains the analysis of the network plus all findings: for each chunk, what it is, what it could be replaced with (or that it can be removed), local and global error, what it saves, how confident we are, and the LLM's reasoning |
 | Optimized model | `.onnx` | All accepted replacements applied. Must pass the ONNX checker and run in ONNX Runtime |
 | Edit log | JSON/YAML | Every edit tried, with its metrics; can be replayed |
 
@@ -101,7 +101,7 @@ Sensitivity (on calibration data):
 - Ablation: remove or zero a channel, head or block, then measure how much the outputs change.
 - Per-layer sensitivity curves: output error as a function of how much of the layer is pruned.
 
-The tools write compact, readable reports for the LLM. They must never dump raw tensors.
+The tools write their results into the report data store (§4.7). The LLM reads compact, readable summaries of them. They must never dump raw tensors.
 
 ### 4.3 Regions and Local Approximation
 
@@ -165,7 +165,7 @@ The LLM works inside a harness that gives it **programmatic skills** (analysis t
 - **Hypothesize:** pick a chunk and a candidate simplification, with a stated reason.
 - **Experiment:** request fits, ablations or more detailed analysis (e.g. "sensitivity of layer X at 25/50%", "local error of a rank-32 approximation of region Y").
 - **Verify:** the harness applies the edit and measures the global effect. Accept or roll back.
-- **Record:** write a finding with the evidence and the reasoning. The reasoning is part of the value for the developer.
+- **Record:** write a finding into the report (§4.7) with the evidence and the reasoning. The reasoning is part of the value for the developer.
 
 The LLM proposes edits as structured tool calls (a region plus a replacement family and its parameters). The harness keeps the full history so the LLM can build on earlier results.
 
@@ -182,6 +182,27 @@ Keep a **classical baseline**: the same analysis and transform tools, driven by 
 - Savings metrics (reported only): parameter count, FLOPs, measured latency, file size.
 - Accept an edit only if quality stays within tolerance. Otherwise roll back.
 - Calibration data is split into a *search* part (used inside the loop) and a *held-out* part (used only for the final check).
+
+### 4.7 Report
+
+The HTML report is both the **main output for the developer** and the **shared working base for LLM-assisted optimization**. The analysis fills it first. The LLM then reads it, decides what to try, and adds its experiments and findings to it. In the end it documents the whole optimization.
+
+**One source of truth, two views.** All results go into a structured data store (JSON files, one per analysis run / experiment / finding). From this store:
+
+- the **HTML report** is rendered for humans: interactive, with charts and a graph view;
+- **compact text/JSON summaries** are rendered for the LLM. The LLM never has to parse HTML, and both views always show the same data.
+
+**Sections:**
+
+1. **Overview:** model summary (ops, parameters, FLOPs), calibration data used, overall potential found (total savings vs. error).
+2. **Network map:** the graph split into regions, coloured by potential (e.g. green = removable, yellow = approximable, grey = no finding). Click a region to jump to its details.
+3. **Per-region analysis:** weight statistics, activation statistics, singular-value spectra, ablation sensitivity, input-space coverage. These are the signals from §4.2.
+4. **Findings:** ranked by potential. Each finding has the chunk, the replacement, local and global error, savings, confidence, the evidence, and the LLM's reasoning. Where useful, it shows several error levels per chunk (e.g. "removable at 0.1% error, rank-16 at 0.02%").
+5. **Combined result:** the set of findings that has been applied and verified *together* in the optimized model, with its global error. Findings are verified individually *and* in combination, because ones that are fine alone can exceed the tolerance together.
+6. **Experiment log:** every hypothesis and experiment the LLM tried, including rejected ones, so the developer can see what was ruled out and why.
+7. **Baseline comparison:** what the classical rule-based policy found vs. what the LLM found (§4.5).
+
+**[OPEN]** Rendering: a static, self-contained HTML file (easy to share, no server) vs. a small local web app. A static file is the default.
 
 ## 5. Acceptance Criteria
 
