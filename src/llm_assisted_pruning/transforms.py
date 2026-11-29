@@ -68,6 +68,14 @@ class FitContext:
     indices: list[int]
     base: Graph
     max_rows: int = MAX_ROWS
+    cache: dict = field(default_factory=dict)  # captured (X, Y) per region, reused across sizes
+
+    def capture(self, cur: Graph, region: Region, lo: LinearOp, x_tensor: str, y_tensor: str):
+        key = (region.id, x_tensor, y_tensor, id(cur))
+        if key not in self.cache:
+            self.cache[key] = act.capture_xy(cur, self.base, lo, x_tensor, y_tensor, self.calib, self.indices,
+                                             self.max_rows, _seed(region))
+        return self.cache[key]
 
 
 @dataclass
@@ -178,7 +186,7 @@ def fit_width(cur: Graph, region: Region, spec: Spec, ctx: FitContext) -> Fitted
     b = _linear(cur, region.info["b"])
     hidden = a.out_features
     h_t = region.info["hidden_tensor"]
-    X, Y = act.capture_xy(cur, ctx.base, b, h_t, b.output, ctx.calib, ctx.indices, ctx.max_rows, _seed(region))
+    X, Y = ctx.capture(cur, region, b, h_t, b.output)
     kk = int(np.prod(b.kernel)) if b.kind == "conv" else 1
     Wb = get_w(cur, b)
     w_norm = np.linalg.norm(Wb.reshape(hidden, kk, -1), axis=(1, 2))
@@ -245,7 +253,7 @@ def _rank_ok(lo: LinearOp, r: int) -> None:
 def fit_rank(cur: Graph, region: Region, spec: Spec, ctx: FitContext) -> Fitted:
     lo = _linear(cur, region.main_node)
     _rank_ok(lo, spec.k)
-    X, Y = act.capture_xy(cur, ctx.base, lo, lo.input, lo.output, ctx.calib, ctx.indices, ctx.max_rows, _seed(region))
+    X, Y = ctx.capture(cur, region, lo, lo.input, lo.output)
     U, mu = principal_directions(Y, spec.k)
     W1, b1 = ridge(X, (Y.astype(np.float64) - mu) @ U)
     Y_hat = (X.astype(np.float64) @ W1 + b1) @ U.T + mu

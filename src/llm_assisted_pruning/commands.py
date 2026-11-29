@@ -80,74 +80,107 @@ def cmd_analyze(study_dir: str, force: bool = False) -> int:
 
 
 # --------------------------------------------------------------- fit/apply
-def _try(ws: Workspace, region_id: str, replacement: str, full: bool):
-    region = ws.region(region_id)
-    spec = T.Spec.parse(replacement)
-    T.check_level(region, spec)
-    hit = ws.conflict(region)
-    if hit:
-        raise T.TransformError(f"{region.id} overlaps nodes already changed by {hit} (one edit per region)")
-    edits = ws.log.edits
-    cur = ws.current()
-    split = "search" if full else "quick"
-    err_cur = ws.error(cur, edits, split)
-    candidate = Edit(ws.log.next_id(), region.id, str(spec) if spec.channels is None else "width",
-                     channels=spec.channels)
-    fitted = ws.load_fit(edits, candidate) if full else None
-    if fitted is None:
-        fitted = T.fit(cur, region, spec, ws.fit_context(split))
-        if full:
-            ws.save_fit(edits, candidate, fitted)
-    if spec.kind == "width":
-        candidate.channels = [int(c) for c in fitted.arrays["keep"]]
-        candidate.replacement = f"width={len(candidate.channels)}"
-    g2 = cur.copy()
-    T.apply(g2, region, fitted)
-    err_new = ws.error(g2, edits + [candidate] if full else None, split)
-    p_cur, p_new = metrics.count_params(cur), metrics.count_params(g2)
-    m_cur, m_new = metrics.count_macs(cur), metrics.count_macs(g2)
-    candidate.error_increase = err_new - err_cur
-    candidate.global_error_after = err_new
-    candidate.params_saved = p_cur - p_new
-    candidate.macs_saved = m_cur - m_new
-    candidate.local_error = fitted.meta.get("local_error")
-    return region, spec, fitted, candidate, cur, g2, err_cur, err_new
+class _Trial:
+    """Shared state for evaluating replacements of one region on top of the current model."""
+
+    def __init__(self, ws: Workspace, region_id: str, full: bool):
+        self.ws = ws
+        self.region = ws.region(region_id)
+        hit = ws.conflict(self.region)
+        if hit:
+            raise T.TransformError(f"{self.region.id} overlaps nodes already changed by {hit} (one edit per region)")
+        self.full = full
+        self.split = "search" if full else "quick"
+        self.edits = ws.log.edits
+        self.cur = ws.current()
+        self.err_cur = ws.error(self.cur, self.edits, self.split)
+        self.ctx = ws.fit_context(self.split)
+        self.p_cur, self.m_cur = metrics.count_params(self.cur), metrics.count_macs(self.cur)
+
+    def run(self, spec: T.Spec):
+        T.check_level(self.region, spec)
+        ws = self.ws
+        cand = Edit(ws.log.next_id(), self.region.id, str(spec) if spec.channels is None else "width",
+                    channels=spec.channels)
+        fitted = ws.load_fit(self.edits, cand) if self.full else None
+        if fitted is None:
+            fitted = T.fit(self.cur, self.region, spec, self.ctx)
+            if self.full:
+                ws.save_fit(self.edits, cand, fitted)
+        if spec.kind == "width":
+            cand.channels = [int(c) for c in fitted.arrays["keep"]]
+            cand.replacement = f"width={len(cand.channels)}"
+        g2 = self.cur.copy()
+        T.apply(g2, self.region, fitted)
+        err_new = ws.error(g2, self.edits + [cand] if self.full else None, self.split)
+        cand.error_increase = err_new - self.err_cur
+        cand.global_error_after = err_new
+        cand.params_saved = self.p_cur - metrics.count_params(g2)
+        cand.macs_saved = self.m_cur - metrics.count_macs(g2)
+        cand.local_error = fitted.meta.get("local_error")
+        return fitted, cand, g2
 
 
-def _print_result(ws, region, fitted, cand, err_cur, err_new, full: bool) -> bool:
-    p_base = metrics.count_params(ws.base)
-    m_base = metrics.count_macs(ws.base)
-    ok = cand.error_increase <= FINDING_LIMIT and (cand.params_saved > 0 or cand.macs_saved > 0)
-    split = "search split" if full else "quick subset"
-    say(f"{region.id} {cand.replacement} ({region.level} `{region.main_node}`)")
-    if cand.local_error is not None:
-        extra = ""
-        if "kept_importance" in fitted.meta:
-            extra = f" (kept {fitted.meta['kept']}/{fitted.meta['hidden']} channels holding {report.pct(fitted.meta['kept_importance'])} of importance)"
-        say(f"local error: {report.fmt(cand.local_error)}{extra}")
-    say(f"global error ({split}): {report.pct(err_cur)} → {report.pct(err_new)}, "
-        f"error increase {report.pct(cand.error_increase)} (limit {report.pct(FINDING_LIMIT)}: {'OK' if ok else 'ABOVE LIMIT'})")
-    say(f"saves: {cand.params_saved:,} parameters ({report.pct(cand.params_saved / p_base)} of base), "
-        f"{report.big(cand.macs_saved)} MACs ({report.pct(cand.macs_saved / m_base)} of base)")
-    return ok
+def _ok(cand: Edit) -> bool:
+    return cand.error_increase <= FINDING_LIMIT and (cand.params_saved > 0 or cand.macs_saved > 0)
+
+
+def _print_header(tr: _Trial) -> None:
+    split = "search split" if tr.full else "quick subset"
+    say(f"{tr.region.id} ({tr.region.level} `{tr.region.main_node}`), {split}; current global error "
+        f"{report.pct(tr.err_cur)}; per-finding limit {report.pct(FINDING_LIMIT)}")
+
+
+def _print_table(ws: Workspace, rows: list[tuple[T.Fitted, Edit]]) -> None:
+    p_base, m_base = metrics.count_params(ws.base), metrics.count_macs(ws.base)
+    table = []
+    for fitted, c in rows:
+        per = c.params_saved / max(100 * c.error_increase, 1e-3) / 1000 if c.params_saved > 0 else 0
+        table.append([c.replacement, report.fmt(c.local_error), report.pct(c.global_error_after),
+                      report.pct(c.error_increase), f"{report.big(c.params_saved)} ({report.pct(c.params_saved / p_base)})",
+                      f"{report.big(c.macs_saved)} ({report.pct(c.macs_saved / m_base)})",
+                      f"{per:,.0f}k", "yes" if _ok(c) else "NO"])
+    say(report.table(["Replacement", "Local error", "Global error", "Increase", "Params saved", "MACs saved",
+                      "Params per 1% error", "Within limit"], table))
+
+
+def _specs(replacement: str) -> list[T.Spec]:
+    """`width=32,64,128` → three specs (same kind, several sizes)."""
+    kind, _, vals = replacement.partition("=")
+    if vals and "," in vals and not vals.startswith("@"):
+        return [T.Spec.parse(f"{kind}={v.strip()}") for v in vals.split(",") if v.strip()]
+    return [T.Spec.parse(replacement)]
 
 
 def cmd_fit(study_dir: str, region_id: str, replacement: str, full: bool) -> int:
     ws = _ws(study_dir)
-    region, spec, fitted, cand, cur, g2, err_cur, err_new = _try(ws, region_id, replacement, full)
-    ok = _print_result(ws, region, fitted, cand, err_cur, err_new, full)
+    tr = _Trial(ws, region_id, full)
+    _print_header(tr)
+    rows = []
+    for spec in _specs(replacement):
+        try:
+            fitted, cand, _ = tr.run(spec)
+            rows.append((fitted, cand))
+        except T.TransformError as e:
+            say(f"{spec}: {e}")
+    if rows:
+        _print_table(ws, rows)
     if not full:
-        say("(quick screening; run with --full for the verification numbers used by `lap apply`)")
-    else:
-        say("verified: within the limit, `lap apply` will accept it" if ok else "not verified: `lap apply` would reject it")
+        say("Quick screening. `--full` gives the verification numbers that `lap apply` uses.")
     return 0
 
 
 def cmd_apply(study_dir: str, region_id: str, replacement: str, finding: str) -> int:
     ws = _ws(study_dir)
-    region, spec, fitted, cand, cur, g2, err_cur, err_new = _try(ws, region_id, replacement, True)
-    ok = _print_result(ws, region, fitted, cand, err_cur, err_new, True)
-    if not ok:
+    specs = _specs(replacement)
+    if len(specs) != 1:
+        say("apply takes exactly one replacement")
+        return 1
+    tr = _Trial(ws, region_id, True)
+    _print_header(tr)
+    fitted, cand, g2 = tr.run(specs[0])
+    _print_table(ws, [(fitted, cand)])
+    if not _ok(cand):
         say("REJECTED: error increase above the limit or no savings. Nothing changed.")
         return 1
     cand.finding = finding
@@ -156,7 +189,8 @@ def cmd_apply(study_dir: str, region_id: str, replacement: str, finding: str) ->
     g2.save(ws.cache / "current.onnx")
     (ws.cache / "current.json").write_text(json.dumps({"key": chain_key(ws.log.edits)}))
     _refresh_overview_and_map(ws, g2)
-    say(f"APPLIED as {cand.id} (finding {finding}). Global error now {report.pct(err_new)} on the search split.")
+    say(f"APPLIED as {cand.id} (finding {finding}). Global error now {report.pct(cand.global_error_after)} on the "
+        f"search split; remaining budget to the combined limit {report.pct(COMBINED_LIMIT - cand.global_error_after)}.")
     return 0
 
 
@@ -166,9 +200,12 @@ def cmd_evaluate(study_dir: str, quick: bool) -> int:
     cur = ws.current()
     split = "quick" if quick else "search"
     err = ws.error(cur, ws.log.edits, split)
-    say(f"{len(ws.log.edits)} edits · global error ({split}): {report.pct(err)} · parameters "
-        f"{report.big(metrics.count_params(cur))} / {report.big(metrics.count_params(ws.base))} · MACs "
-        f"{report.big(metrics.count_macs(cur))} / {report.big(metrics.count_macs(ws.base))}")
+    p0, p1 = metrics.count_params(ws.base), metrics.count_params(cur)
+    m0, m1 = metrics.count_macs(ws.base), metrics.count_macs(cur)
+    say(f"{len(ws.log.edits)} edits · global error ({split}): {report.pct(err)} · remaining budget to the combined "
+        f"limit: {report.pct(COMBINED_LIMIT - err)}")
+    say(f"parameters {report.big(p1)} of {report.big(p0)} (−{report.pct((p0 - p1) / p0)}) · MACs {report.big(m1)} of "
+        f"{report.big(m0)} (−{report.pct((m0 - m1) / m0)})")
     return 0
 
 

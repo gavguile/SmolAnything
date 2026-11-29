@@ -211,5 +211,27 @@
   "delta1": 0.8795144465159972,
   "params_saved": 295296,
   "local_error": 0.1428240838621172
+ },
+ "R021 width=768": {
+  "region": "R021",
+  "node": "/backbone/blocks.2/mlp/fc1/MatMul",
+  "spec": "width=768",
+  "global_error": 0.02277833886584305,
+  "absrel": 0.10971975349322736,
+  "delta_absrel": 0.002596464797011394,
+  "delta1": 0.876598851518899,
+  "params_saved": 590592,
+  "local_error": 0.2531383655745366
+ },
+ "R028 width=1152": {
+  "region": "R028",
+  "node": "/backbone/blocks.3/mlp/fc1/MatMul",
+  "spec": "width=1152",
+  "global_error": 0.013727046830823788,
+  "absrel": 0.10829885357518079,
+  "delta_absrel": 0.0011755648789648215,
+  "delta1": 0.8794145543495411,
+  "params_saved": 295296,
+  "local_error": 0.11374911934493777
  }
 }
