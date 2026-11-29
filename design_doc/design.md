@@ -144,9 +144,35 @@ The LLM can only edit through these transforms. Each one is a pure function: (gr
 
 ### 4.5 LLM Agent Layer
 
-- The LLM sees analysis reports, the current metrics, and the edit history.
-- It proposes edits as structured tool calls (a region plus a replacement family and its parameters, from the transform library above).
-- It can also ask for more analysis (e.g. "sensitivity of layer X at 25/50%", or "local error of a rank-32 approximation of region Y").
+#### Why an LLM
+
+Classical algorithms can find *signals*: low activations, small weight norms, low-rank spectra, high ablation tolerance. Fully automatic, script-based pruning that acts on these signals works, but leaves a lot of potential unused because it doesn't understand the **context**. The LLM's job is to **make the optimization decisions**: to interpret the signals in the context of the whole network and to go beyond what classical algorithms would do.
+
+Examples of context that scripts miss and an LLM can reason about:
+
+- **What a signal means depends on where it is.** Low activations in a branch that feeds a residual add may mean the block is almost an identity, so it can be removed. The same low activations right before a classifier head may mean the channel only fires on rare classes, so it should be kept.
+- **Combining weak signals.** No single statistic is decisive, but "small norm + low variance + high ablation tolerance + a neighbour with similar output" together makes a strong case.
+- **Recognizing structure.** For example: a block that implements a known pattern which can be rewritten more cheaply, attention heads that duplicate each other, or a sequence of ops that behaves almost linearly on the calibration data and could be merged.
+- **Opportunities across regions.** Seeing that two neighbouring layers could become one op, or that removing channels in one place makes another simplification possible.
+- **Forming hypotheses and testing them.** "This stage looks overprovisioned. Let's test whether its width can be halved." The LLM decides which experiments are worth running.
+- **Judging risk.** Is the calibration data likely to cover this region's behaviour (rare classes, edge cases)? If not, the finding is reported with lower confidence.
+
+#### Harness
+
+The LLM works inside a harness that gives it **programmatic skills** (analysis tools from §4.2, fitting from §4.3, transforms from §4.4, verification from §4.6) and encourages it to explore:
+
+- **Observe:** run the analysis skills and read their compact reports.
+- **Hypothesize:** pick a chunk and a candidate simplification, with a stated reason.
+- **Experiment:** request fits, ablations or more detailed analysis (e.g. "sensitivity of layer X at 25/50%", "local error of a rank-32 approximation of region Y").
+- **Verify:** the harness applies the edit and measures the global effect. Accept or roll back.
+- **Record:** write a finding with the evidence and the reasoning. The reasoning is part of the value for the developer.
+
+The LLM proposes edits as structured tool calls (a region plus a replacement family and its parameters). The harness keeps the full history so the LLM can build on earlier results.
+
+#### Measuring the LLM's value
+
+Keep a **classical baseline**: the same analysis and transform tools, driven by a fixed rule-based policy (e.g. a magnitude/ablation threshold sweep) instead of the LLM. Comparing what the LLM finds with what the baseline finds shows whether the LLM actually adds potential, and where.
+
 - Implemented as Claude Code skills and/or a standalone agent loop using the Claude API. **[OPEN]** Which one first?
 
 ### 4.6 Verification Loop
