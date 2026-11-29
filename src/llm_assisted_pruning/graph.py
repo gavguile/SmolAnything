@@ -178,7 +178,9 @@ class Graph:
         for f in (path, path.parent / (path.name + ".data")):
             if f.exists():
                 f.unlink()
-        onnx.save(self.model, str(path), save_as_external_data=True, location=path.name + ".data", size_threshold=1024)
+        m = onnx.ModelProto()
+        m.CopyFrom(self.model)  # onnx.save with external data rewrites the proto it is given
+        onnx.save(m, str(path), save_as_external_data=True, location=path.name + ".data", size_threshold=1024)
 
 
 def attr(node: onnx.NodeProto, name: str, default=None):

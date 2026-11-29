@@ -1,0 +1,8 @@
+{
+  "model": "../models/onnx/model.onnx",
+  "calibration": "../data/calibration",
+  "outputs": [
+    "predicted_depth"
+  ],
+  "evaluate": "uv run --group examples ../evaluate.py --model {model}"
+}

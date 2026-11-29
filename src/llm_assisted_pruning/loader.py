@@ -75,7 +75,7 @@ def simplify(model: onnx.ModelProto) -> tuple[onnx.ModelProto, str]:
         from onnxsim import simplify as onnxsim_simplify
 
         with silence_fds():
-            simplified, ok = onnxsim_simplify(model, check_n=0, perform_optimization=False)
+            simplified, ok = onnxsim_simplify(model, check_n=0, perform_optimization=False, tensor_size_threshold="1MB")
         if ok:
             return simplified, "onnxsim (constant folding)"
     except Exception:  # noqa: BLE001 - fall back to plain shape inference
@@ -208,6 +208,102 @@ def fold_scales_and_bn(g: Graph) -> int:
     return folded
 
 
+# ------------------------------------------------------- large constants
+LARGE_CONSTANT = 100_000  # elements
+
+
+def restore_large_constants(g: Graph, original: onnx.ModelProto) -> int:
+    """Constant folding can materialize huge tensors (e.g. expanded positional encodings) that the original
+    model computes at runtime from small inputs. Put the original computation back for those, so the
+    optimized model file does not grow. Returns the number of restored tensors."""
+    orig = Graph(normalize(_copy(original)))
+    orig_inits = set(orig.inits)
+    big = [n for n, t in g.inits.items() if n not in orig_inits and int(np.prod(t.dims)) > LARGE_CONSTANT]
+    if not big:
+        return 0
+    available = set(g.inits) - set(big) | set(g.producer) | set(g.graph_inputs)
+    new_nodes: list[onnx.NodeProto] = []
+    new_inits: dict[str, onnx.TensorProto] = {}
+    added: set[str] = set()
+
+    def need(t: str) -> bool:
+        if not t or t in added:
+            return True
+        if t in available:
+            return True
+        if t in orig.inits:
+            new_inits[t] = orig.inits[t]
+            added.add(t)
+            return True
+        n = orig.producer.get(t)
+        if n is None:
+            return False
+        if not all(need(i) for i in n.input):
+            return False
+        new_nodes.append(n)
+        added.update(o for o in n.output if o)
+        return True
+
+    restored = 0
+    for t in big:
+        before_nodes, before_inits, before_added = len(new_nodes), dict(new_inits), set(added)
+        if need(t):
+            restored += 1
+        else:  # cannot rebuild from the original graph: keep the folded tensor
+            del new_nodes[before_nodes:]
+            new_inits.clear()
+            new_inits.update(before_inits)
+            added.clear()
+            added.update(before_added)
+    if not restored:
+        return 0
+    restored_outputs = {o for n in new_nodes for o in n.output}
+    keep_inits = [i for i in g.model.graph.initializer if i.name not in restored_outputs]
+    del g.model.graph.initializer[:]
+    g.model.graph.initializer.extend(keep_inits)
+    g.model.graph.initializer.extend(new_inits.values())
+    taken = {n.name for n in g.model.graph.node}
+    for n in new_nodes:
+        c = onnx.NodeProto()
+        c.CopyFrom(n)
+        while c.name in taken:
+            c.name += "_restored"
+        taken.add(c.name)
+        g.model.graph.node.insert(0, c)
+    _toposort(g.model)
+    g.invalidate()
+    return restored
+
+
+def _copy(m: onnx.ModelProto) -> onnx.ModelProto:
+    c = onnx.ModelProto()
+    c.CopyFrom(m)
+    return c
+
+
+def _toposort(model: onnx.ModelProto) -> None:
+    g = model.graph
+    ready = {i.name for i in g.input} | {t.name for t in g.initializer} | {""}
+    nodes = list(g.node)
+    out: list[onnx.NodeProto] = []
+    pending = nodes
+    while pending:
+        rest = []
+        progressed = False
+        for n in pending:
+            if all(i in ready for i in n.input):
+                out.append(n)
+                ready.update(n.output)
+                progressed = True
+            else:
+                rest.append(n)
+        if not progressed:
+            raise LoaderError("graph has a cycle or missing inputs after restoring constants")
+        pending = rest
+    del g.node[:]
+    g.node.extend(out)
+
+
 # ---------------------------------------------------------------------- main
 def prepare_base_model(model_path: Path, calib: Calibration, quick: list[int]) -> tuple[Graph, dict]:
     """Return the base graph (fixed shapes, simplified, folded) and notes for the report."""
@@ -224,6 +320,7 @@ def prepare_base_model(model_path: Path, calib: Calibration, quick: list[int]) -
     fix_input_shapes(fixed, calib)
     simplified, how = simplify(fixed)
     g = Graph(normalize(simplified))
+    n_restored = restore_large_constants(g, fixed)
     g.infer()
     verify_idx = quick[:N_VERIFY]
     diff_simplify = verify_same(ref_session, g, calib, verify_idx, out_names, "simplification")
@@ -235,6 +332,7 @@ def prepare_base_model(model_path: Path, calib: Calibration, quick: list[int]) -
     notes = {
         "simplification": how,
         "folded_ops": n_folded,
+        "restored_constants": n_restored,
         "max_rel_diff": max(diff_simplify, diff_fold),
         "nodes_original": len(original.graph.node),
         "nodes_base": len(g.model.graph.node),
