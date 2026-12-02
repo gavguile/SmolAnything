@@ -20,6 +20,8 @@ The first example optimizes [Depth Anything 3 Small](https://huggingface.co/onnx
 | MACs (378×504 input) | 37.6G | **32.8G (−12.8%)** |
 | NYUv2 AbsRel ↓ | 0.10712 | 0.10714 |
 | NYUv2 δ1 ↑ | 0.88207 | 0.88216 |
+| DIODE AbsRel ↓, indoor / outdoor | 0.10999 / 0.42684 | 0.11039 / 0.42477 |
+| DIODE δ1 ↑, indoor / outdoor | 0.87414 / 0.64284 | 0.87522 / 0.64149 |
 | Latency, RTX 3070 Ti | 17.8 ms | **14.0 ms (−21.3%)** |
 | Latency, CPU | 334 ms | **173 ms (−48.2%)** |
 | ONNX file | 104.7 MB | **86.5 MB (−17.4%)** |
@@ -45,7 +47,9 @@ Every finding in the report records the evidence and the reasoning behind a deci
 > - Evidence: pair without activation (`Conv → Conv`), so the 384 hidden channels are one linear map; `layer4_rn` output rank 5/64 and `resize_layers.3` output rank 12/384 at 99% energy; importance Gini 0.62. Ladder (quick): width 16/32/48/64/96 → 0.205/0.12/0.086/0.063/0.037%.
 > - Reasoning: the lowest-resolution DPT branch feeds a 64-channel fusion path; a 384×384 3×3 conv followed by a 384→64 3×3 conv is far more capacity than a 64-channel output can use. Width 32 instead of 16: going to 16 saves only 61k more parameters for +0.085% error (0.7M per 1%), worse than other candidates.
 
-Notes: the parameter reduction is 23.5% from 17 edits plus 4.6% from dropping the camera outputs. Part of the latency gain comes from the simplified fixed-shape graph alone (15.6 ms / 264 ms); the edits account for −10% on the GPU and −34% on the CPU. Calibration and test data are indoor scenes only.
+Notes: the parameter reduction is 23.5% from 17 edits plus 4.6% from dropping the camera outputs. Part of the latency gain comes from the simplified fixed-shape graph alone (15.6 ms / 264 ms); the edits account for −10% on the GPU and −34% on the CPU.
+
+[DIODE](https://diode-dataset.org) is an independent test set: 325 indoor and 446 outdoor scenes that neither the optimization nor the choice of limits ever saw, scored with the same protocol as NYUv2. The calibration data are indoor scenes only, yet the optimized model matches the original outdoors as well. The low outdoor numbers belong to the original model and the protocol: with alignment in depth space, published results on the full DIODE validation set are in the same range (δ1 0.63-0.78, AbsRel 0.18-0.38 in Table 1 of [Marigold](https://arxiv.org/abs/2312.02145)). The Depth Anything papers align in disparity space and report higher numbers.
 
 ### What the LLM adds: a greedy baseline on DA3
 
@@ -77,6 +81,8 @@ A second run used the plugin on [NAFNet](https://github.com/megvii-research/NAFN
 | MACs (256×256 input) | 63.2G | 61.6G (−2.6%) |
 | SIDD test PSNR ↑ | 40.016 dB | 39.961 dB (−0.055 dB) |
 | SIDD test SSIM ↑ | 0.9182 | 0.9178 |
+| PolyU PSNR ↑ (91 of 100 crops, see below) | 36.789 dB | 36.783 dB (−0.006 dB) |
+| PolyU SSIM ↑ (91 of 100 crops) | 0.9546 | 0.9546 |
 | Latency, RTX 3070 Ti | 32.7 ms | 32.1 ms (−1.8%) |
 | Latency, CPU | 564 ms | 563 ms (−0.2%) |
 | ONNX file | 465.7 MB | **390.2 MB (−16.2%)** |
@@ -92,6 +98,8 @@ What the LLM found (12 edits; details and reasoning for all findings in the [stu
 - **Everything that processes full-resolution pixels is close to full rank.** NAFNet's SimpleGate multiplies two activations, which amplifies approximation errors. Low-rank 1×1 convs and removing encoder/decoder blocks were too expensive.
 
 Notes: denoisers need much tighter limits than the defaults, because the output is the input plus a small predicted residual. Before optimizing, the LLM related global error to PSNR on calibration scenes (0.45% ≈ 0.1 dB) and set the limits in `study.json` to 0.2% per finding and 0.45% combined. That prediction held: 0.32% held-out error, −0.055 dB on the test scenes. The test set was evaluated only once, at the end. The saved parameters are in the low-resolution middle stack, so compute and latency barely change.
+
+[PolyU](https://github.com/csjunxu/PolyU-Real-World-Noisy-Images-Dataset) is an independent test set: 100 crops of 512×512 from five DSLR and mirrorless cameras instead of SIDD's smartphones. Because of the fixed 256×256 input, each crop is denoised as 9 overlapping tiles. On 91 crops the original model improves on the noisy input by 1.0 dB (35.773 → 36.789 dB), and the optimized model stays within 0.006 dB of it. On the other 9 crops the original ONNX model breaks down on dark, flat tiles and outputs unrelated colors and patterns (9.6 dB). The optimized model breaks on exactly the same 9 crops. Over all 100 crops: 34.338 dB original, 34.336 dB optimized, 35.969 dB for the noisy input. Whether the PyTorch NAFNet fails on these tiles as well has not been checked.
 
 ## Model downloads
 
@@ -118,7 +126,7 @@ Everything is recorded in `report.md` (findings with evidence and reasoning, exp
 - **Partial coverage.** Regions are found for 2-D `Conv`, `MatMul` and `Gemm`. Other ops, attention heads and widths behind gated units (NAFNet's SimpleGate) stay unchanged. The network map in the report shows how much of a model is covered.
 - **Fewer parameters are not always faster.** NAFNet's savings sit in its 16×16 middle stack, so its latency did not change.
 - **Two architectures so far.** The core contains no model-specific code and is tested on small generated models, but real results exist for a ViT with a DPT head (DA3) and a convolutional U-Net (NAFNet) only.
-- **Findings hold for the calibration data.** DA3 was calibrated and tested on indoor scenes, NAFNet on SIDD smartphone noise.
+- **Findings hold for the calibration data.** DA3 was calibrated on indoor scenes, NAFNet on SIDD smartphone noise. Independent test sets (DIODE outdoor scenes, PolyU camera noise) showed no additional loss, but other data can behave differently.
 - **The decisions need Claude Code.** `smol` itself runs without it.
 
 ## Install as a Claude Code plugin
@@ -167,6 +175,8 @@ uv run --group examples examples/depth_anything_v3/evaluate.py         # origina
 bin/smol analyze examples/depth_anything_v3/study                       # rebuild the cache for the committed study
 bin/smol finalize examples/depth_anything_v3/study                      # replay edits.json, write optimized.onnx
 uv run --group examples examples/depth_anything_v3/make_figure.py      # the comparison figure above
+uv run --group examples examples/depth_anything_v3/download_diode.py   # DIODE validation set (2.6 GB) -> examples/depth_anything_v3/data/diode/
+uv run --group examples examples/depth_anything_v3/evaluate_diode.py --model examples/depth_anything_v3/study/optimized.onnx   # independent test set
 ```
 
 `calibrate_limits.py` reproduces the sweep of 79 single edits that calibrated the default acceptance limits (design §6).
@@ -190,6 +200,8 @@ uv run --group examples examples/nafnet/evaluate.py         # original model: PS
 bin/smol analyze examples/nafnet/study                       # rebuild the cache for the committed study
 bin/smol finalize examples/nafnet/study                      # replay edits.json, write optimized.onnx
 uv run --group examples examples/nafnet/make_figure.py      # the comparison figure above
+uv run --group examples examples/nafnet/download_polyu.py   # PolyU crops (~4 MB) -> examples/nafnet/data/polyu/
+uv run --group examples examples/nafnet/evaluate_polyu.py --model examples/nafnet/study/optimized.onnx   # independent test set
 ```
 
 `calibrate_limits.py` relates global error to PSNR loss on the calibration scenes (how the study's limits were chosen); `benchmark.py` measures latency.

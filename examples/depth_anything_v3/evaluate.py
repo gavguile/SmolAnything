@@ -34,7 +34,11 @@ def evaluate(pred: np.ndarray, gt: np.ndarray) -> tuple[float, float]:
     pred = np.asarray(Image.fromarray(pred).resize((w, h), Image.Resampling.BILINEAR))
     pred, gt = pred[EIGEN_CROP], gt[EIGEN_CROP]
     valid = (gt > MIN_DEPTH) & (gt <= MAX_DEPTH)
-    pred, gt = pred[valid], gt[valid]
+    return score(pred[valid], gt[valid])
+
+
+def score(pred: np.ndarray, gt: np.ndarray) -> tuple[float, float]:
+    """pred, gt: valid pixels only. Median scale alignment, then (AbsRel, delta1)."""
     pred = pred * (np.median(gt) / np.median(pred))
     abs_rel = float(np.mean(np.abs(pred - gt) / gt))
     delta1 = float(np.mean(np.maximum(pred / gt, gt / pred) < 1.25))
