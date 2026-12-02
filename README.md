@@ -47,6 +47,26 @@ Every finding in the report records the evidence and the reasoning behind a deci
 
 Notes: the parameter reduction is 23.5% from 17 edits plus 4.6% from dropping the camera outputs. Part of the latency gain comes from the simplified fixed-shape graph alone (15.6 ms / 264 ms); the edits account for −10% on the GPU and −34% on the CPU. Calibration and test data are indoor scenes only.
 
+### What the LLM adds: a greedy baseline on DA3
+
+[`greedy_baseline.py`](examples/depth_anything_v3/greedy_baseline.py) makes the same DA3 study without an LLM: same tool, data, limits and verification, but a fixed rule decides. It screens every region with a fixed ladder of sizes (354 candidates: `remove`, `width` 1/8 to 3/4, `rank` 1/8 to 1/2 of the break-even rank), sorts them by parameters saved per error increase, and applies them in that order exactly as `smol apply` would. At the same output error, the LLM's edits remove 35-56% more parameters and 40-52% more MACs:
+
+| Global error (search split) | Parameters, LLM | Parameters, greedy | MACs, LLM | MACs, greedy | AbsRel, LLM | AbsRel, greedy |
+|---|---|---|---|---|---|---|
+| ≤ 0.61% | **−23.5%** (17 edits) | −15.1% (16 edits) | **−12.8%** | −8.5% | 0.10711 | 0.10703 |
+| ≤ 1.09% | **−25.7%** (24 edits) | −17.7% (19 edits) | **−15.7%** | −10.3% | 0.10740 | 0.10705 |
+| ≤ 1.61% | **−28.0%** (32 edits) | −20.7% (27 edits) | **−18.4%** | −13.1% | 0.10771 | 0.10733 |
+
+*Savings from the edits only, before `smol finalize`. The greedy column is its longest edit sequence within the LLM's global error. Original AbsRel 0.10712.*
+
+The LLM's 17 edits at 0.61% error save more than the greedy's 27 edits at 1.56%. Both pick largely the same regions (the DPT head and the MLPs of the last backbone blocks); the difference is how far they cut and what they leave alone:
+
+- **Depth of the cuts.** The LLM cut block 11's MLP to 256 of 1536 hidden units and a head projection to rank 32. The greedy cut them to 768 and rank 128. Deeper sizes were on its grid, but the milder cut has the better savings per error, so it is applied first, and each region takes only one edit.
+- **Myopia.** The greedy's first edit, a low-rank cut of `resize_layers.3` (666k parameters), blocks the pair this layer belongs to. The LLM cut the whole pair to width 32 instead (F001 above, 1.42M parameters, the largest single saving).
+- **Where to stop.** The greedy spends its budget on MLPs of the early and middle backbone (0.1-0.4% error each), which the LLM had found not to be redundant.
+
+On AbsRel the two stay within 0.0004 of each other and within 0.0006 of the original; at the larger budgets the greedy model's AbsRel is slightly better. The baseline's edits and every screening and verification step are in [`baseline/`](examples/depth_anything_v3/baseline/).
+
 ### NAFNet denoising: 16% fewer parameters for 0.055 dB PSNR
 
 A second run used the plugin on [NAFNet](https://github.com/megvii-research/NAFNet) (image restoration U-Net, SIDD real-noise denoising, width 64, ONNX export from Qualcomm AI Hub). Calibration: 640 noisy 256×256 crops from SIDD validation scenes 1-20. Test: 640 crops from the unseen scenes 21-40, scored against the clean ground truth.
@@ -150,6 +170,15 @@ uv run --group examples examples/depth_anything_v3/make_figure.py      # the com
 ```
 
 `calibrate_limits.py` reproduces the sweep of 79 single edits that calibrated the default acceptance limits (design §6).
+
+The greedy baseline (about 50 minutes on an RTX 3070 Ti):
+
+```sh
+bin/smol analyze examples/depth_anything_v3/baseline   # rebuild the cache for the committed baseline
+uv run --group examples examples/depth_anything_v3/greedy_baseline.py --checkpoints 0.0061,0.0109,0.0161   # AbsRel of the committed edits
+```
+
+To rerun the greedy search itself, empty `baseline/edits.json` (`{"version": 1, "edits": []}`), delete `baseline/greedy.json` and run `greedy_baseline.py` without arguments.
 
 ## Reproduce the NAFNet example
 

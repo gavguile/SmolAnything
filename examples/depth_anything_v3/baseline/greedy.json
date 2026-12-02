@@ -1,0 +1,4109 @@
+{
+ "screening": [
+  {
+   "region": "R106",
+   "spec": "rank=172",
+   "quick_increase": 5.2033124747155925e-05,
+   "params_saved": 666452,
+   "macs_saved": 167989248,
+   "potential": 4383597331.886499
+  },
+  {
+   "region": "R108",
+   "spec": "width=192",
+   "quick_increase": 0.00011902719298233157,
+   "params_saved": 774272,
+   "macs_saved": 195084288,
+   "potential": 3535049641.3587275
+  },
+  {
+   "region": "R106",
+   "spec": "rank=86",
+   "quick_increase": 0.0002035576727510781,
+   "params_saved": 996778,
+   "macs_saved": 251209728,
+   "potential": 3283652793.1131334
+  },
+  {
+   "region": "R097",
+   "spec": "width=768",
+   "quick_increase": 0.00010760710862355095,
+   "params_saved": 590592,
+   "macs_saved": 573898752,
+   "potential": 2844758081.3376985
+  },
+  {
+   "region": "R108",
+   "spec": "width=288",
+   "quick_increase": 5.030171813022981e-05,
+   "params_saved": 387104,
+   "macs_saved": 97542144,
+   "potential": 2575512807.2760386
+  },
+  {
+   "region": "R108",
+   "spec": "width=96",
+   "quick_increase": 0.0003648250505828127,
+   "params_saved": 1161440,
+   "macs_saved": 292626432,
+   "potential": 2498660514.4102044
+  },
+  {
+   "region": "R097",
+   "spec": "width=1152",
+   "quick_increase": 2.6192815281905306e-05,
+   "params_saved": 295296,
+   "macs_saved": 286949376,
+   "potential": 2340038134.027922
+  },
+  {
+   "region": "R096",
+   "spec": "rank=153",
+   "quick_increase": 8.497521017123173e-05,
+   "params_saved": 295911,
+   "macs_saved": 288070272,
+   "potential": 1599733281.6979902
+  },
+  {
+   "region": "R097",
+   "spec": "width=384",
+   "quick_increase": 0.0004861366727009677,
+   "params_saved": 885888,
+   "macs_saved": 860848128,
+   "potential": 1511401762.182449
+  },
+  {
+   "region": "R108",
+   "spec": "width=48",
+   "quick_increase": 0.0008593097362287207,
+   "params_saved": 1355024,
+   "macs_saved": 341397504,
+   "potential": 1412498955.0579648
+  },
+  {
+   "region": "R106",
+   "spec": "rank=43",
+   "quick_increase": 0.0007253918121986433,
+   "params_saved": 1161941,
+   "macs_saved": 292819968,
+   "potential": 1407744761.7330625
+  },
+  {
+   "region": "R090",
+   "spec": "width=1152",
+   "quick_increase": 0.00013418532565888857,
+   "params_saved": 295296,
+   "macs_saved": 286949376,
+   "potential": 1260950058.1181781
+  },
+  {
+   "region": "R096",
+   "spec": "rank=76",
+   "quick_increase": 0.0002951268952465437,
+   "params_saved": 443828,
+   "macs_saved": 431918592,
+   "potential": 1123254340.1609468
+  },
+  {
+   "region": "R090",
+   "spec": "width=768",
+   "quick_increase": 0.0005942511463515941,
+   "params_saved": 590592,
+   "macs_saved": 573898752,
+   "potential": 850689268.7230834
+  },
+  {
+   "region": "R097",
+   "spec": "width=192",
+   "quick_increase": 0.0012045199920898112,
+   "params_saved": 1033536,
+   "macs_saved": 1004322816,
+   "potential": 792273024.7654533
+  },
+  {
+   "region": "R089",
+   "spec": "rank=153",
+   "quick_increase": 0.00034521684132366836,
+   "params_saved": 295911,
+   "macs_saved": 288070272,
+   "potential": 664644668.6972373
+  },
+  {
+   "region": "R096",
+   "spec": "rank=38",
+   "quick_increase": 0.0008098005879750205,
+   "params_saved": 516826,
+   "macs_saved": 502908672,
+   "potential": 568065141.7804865
+  },
+  {
+   "region": "R090",
+   "spec": "width=384",
+   "quick_increase": 0.0015789970012507228,
+   "params_saved": 885888,
+   "macs_saved": 860848128,
+   "potential": 527629292.5717449
+  },
+  {
+   "region": "R095",
+   "spec": "rank=153",
+   "quick_increase": 0.0005040372389821337,
+   "params_saved": 295911,
+   "macs_saved": 288070272,
+   "potential": 489888670.6035561
+  },
+  {
+   "region": "R089",
+   "spec": "rank=76",
+   "quick_increase": 0.0009574095529717172,
+   "params_saved": 443828,
+   "macs_saved": 431918592,
+   "potential": 419731407.5257566
+  },
+  {
+   "region": "R100",
+   "spec": "rank=128",
+   "quick_increase": 0.00029891036784033187,
+   "params_saved": 147328,
+   "macs_saved": 143327232,
+   "potential": 369326073.9188649
+  },
+  {
+   "region": "R095",
+   "spec": "rank=76",
+   "quick_increase": 0.0011050283372749578,
+   "params_saved": 443828,
+   "macs_saved": 431918592,
+   "potential": 368313330.29368365
+  },
+  {
+   "region": "R090",
+   "spec": "width=192",
+   "quick_increase": 0.003184618581780917,
+   "params_saved": 1033536,
+   "macs_saved": 1004322816,
+   "potential": 314659365.8492968
+  },
+  {
+   "region": "R082",
+   "spec": "width=1152",
+   "quick_increase": 0.0008911007520424259,
+   "params_saved": 295296,
+   "macs_saved": 286949376,
+   "potential": 297947508.7587859
+  },
+  {
+   "region": "R093",
+   "spec": "rank=96",
+   "quick_increase": 0.00014882305115210287,
+   "params_saved": 73632,
+   "macs_saved": 71737344,
+   "potential": 295921136.1610928
+  },
+  {
+   "region": "R100",
+   "spec": "rank=64",
+   "quick_increase": 0.0006476248935130256,
+   "params_saved": 221120,
+   "macs_saved": 214990848,
+   "potential": 295763292.4192451
+  },
+  {
+   "region": "R002",
+   "spec": "rank=144",
+   "quick_increase": 0.0006709595681219217,
+   "params_saved": 221040,
+   "macs_saved": 215212032,
+   "potential": 286707642.1899262
+  },
+  {
+   "region": "R084",
+   "spec": "rank=144",
+   "quick_increase": 0.000737550250263283,
+   "params_saved": 221040,
+   "macs_saved": 215212032,
+   "potential": 263912523.37458715
+  },
+  {
+   "region": "R082",
+   "spec": "width=768",
+   "quick_increase": 0.002210670471573622,
+   "params_saved": 590592,
+   "macs_saved": 573898752,
+   "potential": 255593347.15425378
+  },
+  {
+   "region": "R086",
+   "spec": "rank=96",
+   "quick_increase": 0.00020626816504977965,
+   "params_saved": 73632,
+   "macs_saved": 71737344,
+   "potential": 240416760.22067827
+  },
+  {
+   "region": "R075",
+   "spec": "width=1152",
+   "quick_increase": 0.0011884002128373678,
+   "params_saved": 295296,
+   "macs_saved": 286949376,
+   "potential": 229195864.03178793
+  },
+  {
+   "region": "R089",
+   "spec": "rank=38",
+   "quick_increase": 0.002314238743914604,
+   "params_saved": 516826,
+   "macs_saved": 502908672,
+   "potential": 214074105.67936817
+  },
+  {
+   "region": "R095",
+   "spec": "rank=38",
+   "quick_increase": 0.00245456343319261,
+   "params_saved": 516826,
+   "macs_saved": 502908672,
+   "potential": 202314803.88572216
+  },
+  {
+   "region": "R100",
+   "spec": "rank=32",
+   "quick_increase": 0.0011998890297832219,
+   "params_saved": 258016,
+   "macs_saved": 250822656,
+   "potential": 198490789.6661213
+  },
+  {
+   "region": "R088",
+   "spec": "rank=153",
+   "quick_increase": 0.0015377328462434594,
+   "params_saved": 295911,
+   "macs_saved": 288070272,
+   "potential": 180683315.1565252
+  },
+  {
+   "region": "R084",
+   "spec": "rank=72",
+   "quick_increase": 0.0017947392563648907,
+   "params_saved": 331704,
+   "macs_saved": 322818048,
+   "potential": 175065776.9324858
+  },
+  {
+   "region": "R081",
+   "spec": "rank=153",
+   "quick_increase": 0.0016054637176603525,
+   "params_saved": 295911,
+   "macs_saved": 288070272,
+   "potential": 173507648.93781894
+  },
+  {
+   "region": "R082",
+   "spec": "width=384",
+   "quick_increase": 0.005091477307495469,
+   "params_saved": 885888,
+   "macs_saved": 860848128,
+   "potential": 170642756.8740313
+  },
+  {
+   "region": "R075",
+   "spec": "width=768",
+   "quick_increase": 0.0034152541119582174,
+   "params_saved": 590592,
+   "macs_saved": 573898752,
+   "potential": 168008337.71616107
+  },
+  {
+   "region": "R092",
+   "spec": "rank=144",
+   "quick_increase": 0.0013554151079768722,
+   "params_saved": 221040,
+   "macs_saved": 215212032,
+   "potential": 151874196.43270084
+  },
+  {
+   "region": "R093",
+   "spec": "rank=48",
+   "quick_increase": 0.0006766192961071326,
+   "params_saved": 110544,
+   "macs_saved": 107606016,
+   "potential": 142340012.09358406
+  },
+  {
+   "region": "R111",
+   "spec": "width=48",
+   "quick_increase": 3.023173521452002e-05,
+   "params_saved": 18448,
+   "macs_saved": 4644864,
+   "potential": 141655180.81757972
+  },
+  {
+   "region": "R088",
+   "spec": "rank=76",
+   "quick_increase": 0.003075143042831628,
+   "params_saved": 443828,
+   "macs_saved": 431918592,
+   "potential": 139782048.87556475
+  },
+  {
+   "region": "R111",
+   "spec": "width=32",
+   "quick_increase": 0.0001791473883876165,
+   "params_saved": 36896,
+   "macs_saved": 9289728,
+   "potential": 132173903.58948018
+  },
+  {
+   "region": "R081",
+   "spec": "rank=76",
+   "quick_increase": 0.003390337360760982,
+   "params_saved": 443828,
+   "macs_saved": 431918592,
+   "potential": 127159054.87807468
+  },
+  {
+   "region": "R007",
+   "spec": "width=1152",
+   "quick_increase": 0.0023145744970790787,
+   "params_saved": 295296,
+   "macs_saved": 286949376,
+   "potential": 122297324.16921528
+  },
+  {
+   "region": "R082",
+   "spec": "width=192",
+   "quick_increase": 0.008971166655676512,
+   "params_saved": 1033536,
+   "macs_saved": 1004322816,
+   "potential": 113936392.00237146
+  },
+  {
+   "region": "R075",
+   "spec": "width=384",
+   "quick_increase": 0.008072129152257097,
+   "params_saved": 885888,
+   "macs_saved": 860848128,
+   "potential": 108403573.10742241
+  },
+  {
+   "region": "R086",
+   "spec": "rank=48",
+   "quick_increase": 0.0009757971452476538,
+   "params_saved": 110544,
+   "macs_saved": 107606016,
+   "potential": 102755431.62419549
+  },
+  {
+   "region": "R084",
+   "spec": "rank=36",
+   "quick_increase": 0.0036791492497102664,
+   "params_saved": 387036,
+   "macs_saved": 376621056,
+   "potential": 102413526.01506084
+  },
+  {
+   "region": "R092",
+   "spec": "rank=72",
+   "quick_increase": 0.003331150734483102,
+   "params_saved": 331704,
+   "macs_saved": 322818048,
+   "potential": 96674272.18115813
+  },
+  {
+   "region": "R062",
+   "spec": "width=1152",
+   "quick_increase": 0.0029984443564729894,
+   "params_saved": 295296,
+   "macs_saved": 286949376,
+   "potential": 95304599.99486335
+  },
+  {
+   "region": "R107",
+   "spec": "rank=31",
+   "quick_increase": 0.001092608528736827,
+   "params_saved": 111969,
+   "macs_saved": 28240128,
+   "potential": 93885795.13060668
+  },
+  {
+   "region": "R074",
+   "spec": "rank=153",
+   "quick_increase": 0.003116089374649623,
+   "params_saved": 295911,
+   "macs_saved": 288070272,
+   "potential": 92009569.86222999
+  },
+  {
+   "region": "R062",
+   "spec": "width=768",
+   "quick_increase": 0.006713895792360624,
+   "params_saved": 590592,
+   "macs_saved": 573898752,
+   "potential": 86674645.16585948
+  },
+  {
+   "region": "R085",
+   "spec": "rank=76",
+   "quick_increase": 0.0007766189819782502,
+   "params_saved": 74420,
+   "macs_saved": 72410112,
+   "potential": 84894351.51410677
+  },
+  {
+   "region": "R080",
+   "spec": "rank=153",
+   "quick_increase": 0.003674926837478736,
+   "params_saved": 295911,
+   "macs_saved": 288070272,
+   "potential": 78388539.10017452
+  },
+  {
+   "region": "R111",
+   "spec": "width=16",
+   "quick_increase": 0.0006559724900639834,
+   "params_saved": 55344,
+   "macs_saved": 13934592,
+   "potential": 73209013.19480003
+  },
+  {
+   "region": "R081",
+   "spec": "rank=38",
+   "quick_increase": 0.007235249129042481,
+   "params_saved": 516826,
+   "macs_saved": 502908672,
+   "potential": 70457865.9712768
+  },
+  {
+   "region": "R055",
+   "spec": "width=1152",
+   "quick_increase": 0.004222393499140076,
+   "params_saved": 295296,
+   "macs_saved": 286949376,
+   "potential": 68317704.08195089
+  },
+  {
+   "region": "R088",
+   "spec": "rank=38",
+   "quick_increase": 0.007482454298086269,
+   "params_saved": 516826,
+   "macs_saved": 502908672,
+   "potential": 68160780.09602265
+  },
+  {
+   "region": "R075",
+   "spec": "width=192",
+   "quick_increase": 0.015332874331863765,
+   "params_saved": 1033536,
+   "macs_saved": 1004322816,
+   "potential": 66969767.1201852
+  },
+  {
+   "region": "R080",
+   "spec": "rank=76",
+   "quick_increase": 0.006533416806175344,
+   "params_saved": 443828,
+   "macs_saved": 431918592,
+   "potential": 66907901.75989253
+  },
+  {
+   "region": "R078",
+   "spec": "rank=96",
+   "quick_increase": 0.001031447510361376,
+   "params_saved": 73632,
+   "macs_saved": 71737344,
+   "potential": 65077698.546070844
+  },
+  {
+   "region": "R074",
+   "spec": "rank=76",
+   "quick_increase": 0.006828127635835849,
+   "params_saved": 443828,
+   "macs_saved": 431918592,
+   "potential": 64061752.80378679
+  },
+  {
+   "region": "R093",
+   "spec": "rank=24",
+   "quick_increase": 0.0019250815231812144,
+   "params_saved": 129000,
+   "macs_saved": 125540352,
+   "potential": 63701139.20023972
+  },
+  {
+   "region": "R092",
+   "spec": "rank=36",
+   "quick_increase": 0.0061368244063178005,
+   "params_saved": 387036,
+   "macs_saved": 376621056,
+   "potential": 62056581.16780374
+  },
+  {
+   "region": "R085",
+   "spec": "rank=38",
+   "quick_increase": 0.001688392923582601,
+   "params_saved": 110938,
+   "macs_saved": 107868672,
+   "potential": 62032229.347990975
+  },
+  {
+   "region": "R086",
+   "spec": "rank=24",
+   "quick_increase": 0.001982918184503876,
+   "params_saved": 129000,
+   "macs_saved": 125540352,
+   "potential": 61932341.34672752
+  },
+  {
+   "region": "R007",
+   "spec": "width=768",
+   "quick_increase": 0.00947098358257277,
+   "params_saved": 590592,
+   "macs_saved": 573898752,
+   "potential": 61706510.611445785
+  },
+  {
+   "region": "R107",
+   "spec": "rank=15",
+   "quick_increase": 0.0026727099654628786,
+   "params_saved": 168305,
+   "macs_saved": 42432768,
+   "potential": 60700542.825041935
+  },
+  {
+   "region": "R005",
+   "spec": "rank=153",
+   "quick_increase": 0.004926684313544509,
+   "params_saved": 295911,
+   "macs_saved": 288070272,
+   "potential": 58868029.40910004
+  },
+  {
+   "region": "R062",
+   "spec": "width=384",
+   "quick_increase": 0.015534000593773781,
+   "params_saved": 885888,
+   "macs_saved": 860848128,
+   "potential": 56664191.27250152
+  },
+  {
+   "region": "R055",
+   "spec": "width=768",
+   "quick_increase": 0.010667379136076606,
+   "params_saved": 590592,
+   "macs_saved": 573898752,
+   "potential": 54850116.49874889
+  },
+  {
+   "region": "R080",
+   "spec": "rank=38",
+   "quick_increase": 0.010555762604231946,
+   "params_saved": 516826,
+   "macs_saved": 502908672,
+   "potential": 48502018.97278963
+  },
+  {
+   "region": "R073",
+   "spec": "rank=153",
+   "quick_increase": 0.006682894795698636,
+   "params_saved": 295911,
+   "macs_saved": 288070272,
+   "potential": 43626063.636966854
+  },
+  {
+   "region": "R109",
+   "spec": "rank=28",
+   "quick_increase": 0.0003392762499947865,
+   "params_saved": 18916,
+   "macs_saved": 4773888,
+   "potential": 43061740.761592515
+  },
+  {
+   "region": "R042",
+   "spec": "width=1152",
+   "quick_increase": 0.006887936584844055,
+   "params_saved": 295296,
+   "macs_saved": 286949376,
+   "potential": 42257967.91580213
+  },
+  {
+   "region": "R061",
+   "spec": "rank=153",
+   "quick_increase": 0.0069197880928711965,
+   "params_saved": 295911,
+   "macs_saved": 288070272,
+   "potential": 42153836.566734314
+  },
+  {
+   "region": "R007",
+   "spec": "width=384",
+   "quick_increase": 0.02099264166727599,
+   "params_saved": 885888,
+   "macs_saved": 860848128,
+   "potential": 41999860.1395862
+  },
+  {
+   "region": "R085",
+   "spec": "rank=19",
+   "quick_increase": 0.0030080127653548203,
+   "params_saved": 129197,
+   "macs_saved": 125597952,
+   "potential": 41569005.58458629
+  },
+  {
+   "region": "R111",
+   "spec": "width=8",
+   "quick_increase": 0.0014557650469635797,
+   "params_saved": 64568,
+   "macs_saved": 16257024,
+   "potential": 41502410.743845135
+  },
+  {
+   "region": "R074",
+   "spec": "rank=38",
+   "quick_increase": 0.012785591201239434,
+   "params_saved": 516826,
+   "macs_saved": 502908672,
+   "potential": 40108831.013534546
+  },
+  {
+   "region": "R077",
+   "spec": "rank=144",
+   "quick_increase": 0.005466942406198153,
+   "params_saved": 221040,
+   "macs_saved": 215212032,
+   "potential": 39705817.641277775
+  },
+  {
+   "region": "R114",
+   "spec": "rank=30",
+   "quick_increase": 0.0013553342073248753,
+   "params_saved": 56738,
+   "macs_saved": 55240704,
+   "potential": 38986234.0309399
+  },
+  {
+   "region": "R042",
+   "spec": "width=768",
+   "quick_increase": 0.015586269032002463,
+   "params_saved": 590592,
+   "macs_saved": 573898752,
+   "potential": 37650253.147838995
+  },
+  {
+   "region": "R055",
+   "spec": "width=384",
+   "quick_increase": 0.02360148195655845,
+   "params_saved": 885888,
+   "macs_saved": 860848128,
+   "potential": 37376903.33556824
+  },
+  {
+   "region": "R014",
+   "spec": "width=1152",
+   "quick_increase": 0.008155204411865376,
+   "params_saved": 295296,
+   "macs_saved": 286949376,
+   "potential": 35770888.91651974
+  },
+  {
+   "region": "R014",
+   "spec": "width=768",
+   "quick_increase": 0.01653499313205122,
+   "params_saved": 590592,
+   "macs_saved": 573898752,
+   "potential": 35502990.3115551
+  },
+  {
+   "region": "R062",
+   "spec": "width=192",
+   "quick_increase": 0.029484159518361856,
+   "params_saved": 1033536,
+   "macs_saved": 1004322816,
+   "potential": 34935452.51331275
+  },
+  {
+   "region": "R073",
+   "spec": "rank=76",
+   "quick_increase": 0.012998409657918056,
+   "params_saved": 443828,
+   "macs_saved": 431918592,
+   "potential": 33884113.536768466
+  },
+  {
+   "region": "R109",
+   "spec": "rank=14",
+   "quick_increase": 0.0007681364043408049,
+   "params_saved": 27890,
+   "macs_saved": 7031808,
+   "potential": 32126287.828210004
+  },
+  {
+   "region": "R035",
+   "spec": "width=768",
+   "quick_increase": 0.01879310885560731,
+   "params_saved": 590592,
+   "macs_saved": 573898752,
+   "potential": 31259651.575273566
+  },
+  {
+   "region": "R035",
+   "spec": "width=1152",
+   "quick_increase": 0.009644577456530452,
+   "params_saved": 295296,
+   "macs_saved": 286949376,
+   "potential": 30303622.84227149
+  },
+  {
+   "region": "R055",
+   "spec": "width=192",
+   "quick_increase": 0.0343624605210669,
+   "params_saved": 1033536,
+   "macs_saved": 1004322816,
+   "potential": 29990197.576525312
+  },
+  {
+   "region": "R042",
+   "spec": "width=384",
+   "quick_increase": 0.029602284657452467,
+   "params_saved": 885888,
+   "macs_saved": 860848128,
+   "potential": 29825584.4699046
+  },
+  {
+   "region": "R077",
+   "spec": "rank=72",
+   "quick_increase": 0.011210087413941123,
+   "params_saved": 331704,
+   "macs_saved": 322818048,
+   "potential": 29328155.288272362
+  },
+  {
+   "region": "R021",
+   "spec": "width=768",
+   "quick_increase": 0.020206536328901428,
+   "params_saved": 590592,
+   "macs_saved": 573898752,
+   "potential": 29083837.363215685
+  },
+  {
+   "region": "R107",
+   "spec": "rank=7",
+   "quick_increase": 0.006800082988483892,
+   "params_saved": 196473,
+   "macs_saved": 49529088,
+   "potential": 28474005.360212293
+  },
+  {
+   "region": "R021",
+   "spec": "width=1152",
+   "quick_increase": 0.010300283199105233,
+   "params_saved": 295296,
+   "macs_saved": 286949376,
+   "potential": 28393072.99107059
+  },
+  {
+   "region": "R054",
+   "spec": "rank=153",
+   "quick_increase": 0.010340373293576838,
+   "params_saved": 295911,
+   "macs_saved": 288070272,
+   "potential": 28342952.084103294
+  },
+  {
+   "region": "R098",
+   "spec": "remove",
+   "quick_increase": 0.041865233221794446,
+   "params_saved": 1182336,
+   "macs_saved": 1147797504,
+   "potential": 28174179.177108906
+  },
+  {
+   "region": "R007",
+   "spec": "width=192",
+   "quick_increase": 0.03663168026025156,
+   "params_saved": 1033536,
+   "macs_saved": 1004322816,
+   "potential": 28137454.989185993
+  },
+  {
+   "region": "R061",
+   "spec": "rank=76",
+   "quick_increase": 0.015694066752258665,
+   "params_saved": 443828,
+   "macs_saved": 431918592,
+   "potential": 28100932.265372973
+  },
+  {
+   "region": "R071",
+   "spec": "rank=96",
+   "quick_increase": 0.0025411158771587424,
+   "params_saved": 73632,
+   "macs_saved": 71737344,
+   "potential": 27879125.12161783
+  },
+  {
+   "region": "R006",
+   "spec": "rank=153",
+   "quick_increase": 0.010855892013048443,
+   "params_saved": 295911,
+   "macs_saved": 288070272,
+   "potential": 27009302.35964088
+  },
+  {
+   "region": "R078",
+   "spec": "rank=48",
+   "quick_increase": 0.004016179231270333,
+   "params_saved": 110544,
+   "macs_saved": 107606016,
+   "potential": 26855973.413452156
+  },
+  {
+   "region": "R064",
+   "spec": "rank=144",
+   "quick_increase": 0.008223554658843224,
+   "params_saved": 221040,
+   "macs_saved": 215212032,
+   "potential": 26555961.852807645
+  },
+  {
+   "region": "R028",
+   "spec": "width=768",
+   "quick_increase": 0.0225068273873803,
+   "params_saved": 590592,
+   "macs_saved": 573898752,
+   "potential": 26124497.25385541
+  },
+  {
+   "region": "R035",
+   "spec": "width=384",
+   "quick_increase": 0.03439973746621377,
+   "params_saved": 885888,
+   "macs_saved": 860848128,
+   "potential": 25678108.4455372
+  },
+  {
+   "region": "R016",
+   "spec": "rank=144",
+   "quick_increase": 0.008537712844027876,
+   "params_saved": 221040,
+   "macs_saved": 215212032,
+   "potential": 25590107.47304795
+  },
+  {
+   "region": "R028",
+   "spec": "width=1152",
+   "quick_increase": 0.01148107136290894,
+   "params_saved": 295296,
+   "macs_saved": 286949376,
+   "potential": 25498159.086192474
+  },
+  {
+   "region": "R091",
+   "spec": "remove",
+   "quick_increase": 0.048472362023716034,
+   "params_saved": 1182336,
+   "macs_saved": 1147797504,
+   "potential": 24341743.961776253
+  },
+  {
+   "region": "R054",
+   "spec": "rank=76",
+   "quick_increase": 0.018821121278294065,
+   "params_saved": 443828,
+   "macs_saved": 431918592,
+   "potential": 23456749.389855172
+  },
+  {
+   "region": "R021",
+   "spec": "width=384",
+   "quick_increase": 0.038000174208671134,
+   "params_saved": 885888,
+   "macs_saved": 860848128,
+   "potential": 23251547.227791484
+  },
+  {
+   "region": "R014",
+   "spec": "width=384",
+   "quick_increase": 0.038089383325635315,
+   "params_saved": 885888,
+   "macs_saved": 860848128,
+   "potential": 23197232.39430608
+  },
+  {
+   "region": "R060",
+   "spec": "rank=153",
+   "quick_increase": 0.012666675421097489,
+   "params_saved": 295911,
+   "macs_saved": 288070272,
+   "potential": 23178391.4166874
+  },
+  {
+   "region": "R042",
+   "spec": "width=192",
+   "quick_increase": 0.04463775449799155,
+   "params_saved": 1033536,
+   "macs_saved": 1004322816,
+   "potential": 23102098.252302747
+  },
+  {
+   "region": "R034",
+   "spec": "rank=153",
+   "quick_increase": 0.012965092487786323,
+   "params_saved": 295911,
+   "macs_saved": 288070272,
+   "potential": 22648978.587532185
+  },
+  {
+   "region": "R003",
+   "spec": "rank=96",
+   "quick_increase": 0.003207484227928732,
+   "params_saved": 73632,
+   "macs_saved": 71737344,
+   "potential": 22262237.67848806
+  },
+  {
+   "region": "R073",
+   "spec": "rank=38",
+   "quick_increase": 0.023378636177755492,
+   "params_saved": 516826,
+   "macs_saved": 502908672,
+   "potential": 22012607.3800513
+  },
+  {
+   "region": "R041",
+   "spec": "rank=153",
+   "quick_increase": 0.013484361680676422,
+   "params_saved": 295911,
+   "macs_saved": 288070272,
+   "potential": 21783209.763983946
+  },
+  {
+   "region": "R053",
+   "spec": "rank=153",
+   "quick_increase": 0.013490635381383415,
+   "params_saved": 295911,
+   "macs_saved": 288070272,
+   "potential": 21773154.212152712
+  },
+  {
+   "region": "R028",
+   "spec": "width=384",
+   "quick_increase": 0.040830722443441284,
+   "params_saved": 885888,
+   "macs_saved": 860848128,
+   "potential": 21643595.497835003
+  },
+  {
+   "region": "R027",
+   "spec": "rank=153",
+   "quick_increase": 0.013779521489566257,
+   "params_saved": 295911,
+   "macs_saved": 288070272,
+   "potential": 21319971.313308395
+  },
+  {
+   "region": "R030",
+   "spec": "rank=144",
+   "quick_increase": 0.010380635195802937,
+   "params_saved": 221040,
+   "macs_saved": 215212032,
+   "potential": 21090324.762808025
+  },
+  {
+   "region": "R023",
+   "spec": "rank=144",
+   "quick_increase": 0.010557683789978956,
+   "params_saved": 221040,
+   "macs_saved": 215212032,
+   "potential": 20739966.05227077
+  },
+  {
+   "region": "R061",
+   "spec": "rank=38",
+   "quick_increase": 0.024947570627930727,
+   "params_saved": 516826,
+   "macs_saved": 502908672,
+   "potential": 20633777.52985288
+  },
+  {
+   "region": "R064",
+   "spec": "rank=72",
+   "quick_increase": 0.01662014079430811,
+   "params_saved": 331704,
+   "macs_saved": 322818048,
+   "potential": 19838588.925813295
+  },
+  {
+   "region": "R110",
+   "spec": "rank=28",
+   "quick_increase": 0.0008590713676783433,
+   "params_saved": 18916,
+   "macs_saved": 4773888,
+   "potential": 19723245.46169135
+  },
+  {
+   "region": "R035",
+   "spec": "width=192",
+   "quick_increase": 0.052832511511351134,
+   "params_saved": 1033536,
+   "macs_saved": 1004322816,
+   "potential": 19525542.440554004
+  },
+  {
+   "region": "R021",
+   "spec": "width=192",
+   "quick_increase": 0.05316283212497856,
+   "params_saved": 1033536,
+   "macs_saved": 1004322816,
+   "potential": 19404450.69790618
+  },
+  {
+   "region": "R014",
+   "spec": "width=192",
+   "quick_increase": 0.05528429688740187,
+   "params_saved": 1033536,
+   "macs_saved": 1004322816,
+   "potential": 18661173.98043733
+  },
+  {
+   "region": "R044",
+   "spec": "rank=144",
+   "quick_increase": 0.011819695571769397,
+   "params_saved": 221040,
+   "macs_saved": 215212032,
+   "potential": 18544097.763999198
+  },
+  {
+   "region": "R077",
+   "spec": "rank=36",
+   "quick_increase": 0.0208278955620173,
+   "params_saved": 387036,
+   "macs_saved": 376621056,
+   "potential": 18493784.950955313
+  },
+  {
+   "region": "R009",
+   "spec": "rank=144",
+   "quick_increase": 0.012024150615068206,
+   "params_saved": 221040,
+   "macs_saved": 215212032,
+   "potential": 18231380.244096097
+  },
+  {
+   "region": "R005",
+   "spec": "rank=76",
+   "quick_increase": 0.024655479323332945,
+   "params_saved": 443828,
+   "macs_saved": 431918592,
+   "potential": 17928475.31664135
+  },
+  {
+   "region": "R057",
+   "spec": "rank=144",
+   "quick_increase": 0.012355546266624117,
+   "params_saved": 221040,
+   "macs_saved": 215212032,
+   "potential": 17746311.18285826
+  },
+  {
+   "region": "R034",
+   "spec": "rank=76",
+   "quick_increase": 0.025353867356065343,
+   "params_saved": 443828,
+   "macs_saved": 431918592,
+   "potential": 17436564.502809875
+  },
+  {
+   "region": "R060",
+   "spec": "rank=76",
+   "quick_increase": 0.025487685566809082,
+   "params_saved": 443828,
+   "macs_saved": 431918592,
+   "potential": 17345374.939877678
+  },
+  {
+   "region": "R054",
+   "spec": "rank=38",
+   "quick_increase": 0.030046179415608498,
+   "params_saved": 516826,
+   "macs_saved": 502908672,
+   "potential": 17143996.68610769
+  },
+  {
+   "region": "R028",
+   "spec": "width=192",
+   "quick_increase": 0.06019607981232186,
+   "params_saved": 1033536,
+   "macs_saved": 1004322816,
+   "potential": 17141014.858959217
+  },
+  {
+   "region": "R109",
+   "spec": "rank=7",
+   "quick_increase": 0.0018070781153961503,
+   "params_saved": 32377,
+   "macs_saved": 8160768,
+   "potential": 16977280.447305877
+  },
+  {
+   "region": "R027",
+   "spec": "rank=76",
+   "quick_increase": 0.026214847278402748,
+   "params_saved": 443828,
+   "macs_saved": 431918592,
+   "potential": 16866067.862923175
+  },
+  {
+   "region": "R040",
+   "spec": "rank=153",
+   "quick_increase": 0.017487555969286743,
+   "params_saved": 295911,
+   "macs_saved": 288070272,
+   "potential": 16825021.084040966
+  },
+  {
+   "region": "R068",
+   "spec": "rank=28",
+   "quick_increase": 0.0010402441082233431,
+   "params_saved": 18916,
+   "macs_saved": 73654272,
+   "potential": 16589430.161120258
+  },
+  {
+   "region": "R121",
+   "spec": "width=48",
+   "quick_increase": 0.001024993488178224,
+   "params_saved": 18448,
+   "macs_saved": 17915904,
+   "potential": 16398317.140372127
+  },
+  {
+   "region": "R041",
+   "spec": "rank=76",
+   "quick_increase": 0.02709899481688461,
+   "params_saved": 443828,
+   "macs_saved": 431918592,
+   "potential": 16317808.911249917
+  },
+  {
+   "region": "R114",
+   "spec": "rank=15",
+   "quick_increase": 0.00503571700443557,
+   "params_saved": 83633,
+   "macs_saved": 81368064,
+   "potential": 16284581.087269526
+  },
+  {
+   "region": "R071",
+   "spec": "rank=48",
+   "quick_increase": 0.006720978783610561,
+   "params_saved": 110544,
+   "macs_saved": 107606016,
+   "potential": 16206471.755287522
+  },
+  {
+   "region": "R030",
+   "spec": "rank=72",
+   "quick_increase": 0.020988207243746962,
+   "params_saved": 331704,
+   "macs_saved": 322818048,
+   "potential": 15729359.834433356
+  },
+  {
+   "region": "R006",
+   "spec": "rank=76",
+   "quick_increase": 0.028449794853703813,
+   "params_saved": 443828,
+   "macs_saved": 431918592,
+   "potential": 15545750.933563065
+  },
+  {
+   "region": "R076",
+   "spec": "remove",
+   "quick_increase": 0.07630485374657209,
+   "params_saved": 1182336,
+   "macs_saved": 1147797504,
+   "potential": 15474618.980643565
+  },
+  {
+   "region": "R078",
+   "spec": "rank=24",
+   "quick_increase": 0.00840181382245789,
+   "params_saved": 129000,
+   "macs_saved": 125540352,
+   "potential": 15173232.758783923
+  },
+  {
+   "region": "R020",
+   "spec": "rank=153",
+   "quick_increase": 0.019572260069928224,
+   "params_saved": 295911,
+   "macs_saved": 288070272,
+   "potential": 15042043.921142593
+  },
+  {
+   "region": "R005",
+   "spec": "rank=38",
+   "quick_increase": 0.03437562236625719,
+   "params_saved": 516826,
+   "macs_saved": 502908672,
+   "potential": 14991056.419791866
+  },
+  {
+   "region": "R033",
+   "spec": "rank=153",
+   "quick_increase": 0.01970072566883788,
+   "params_saved": 295911,
+   "macs_saved": 288070272,
+   "potential": 14944452.286700826
+  },
+  {
+   "region": "R053",
+   "spec": "rank=76",
+   "quick_increase": 0.029786123738478703,
+   "params_saved": 443828,
+   "macs_saved": 431918592,
+   "potential": 14850637.837270504
+  },
+  {
+   "region": "R110",
+   "spec": "rank=14",
+   "quick_increase": 0.0017825428356074166,
+   "params_saved": 27890,
+   "macs_saved": 7031808,
+   "potential": 14815067.934962064
+  },
+  {
+   "region": "R044",
+   "spec": "rank=72",
+   "quick_increase": 0.022400361158829558,
+   "params_saved": 331704,
+   "macs_saved": 322818048,
+   "potential": 14742163.366112603
+  },
+  {
+   "region": "R002",
+   "spec": "rank=72",
+   "quick_increase": 0.022629126848101845,
+   "params_saved": 331704,
+   "macs_saved": 322818048,
+   "potential": 14593785.41977301
+  },
+  {
+   "region": "R019",
+   "spec": "rank=153",
+   "quick_increase": 0.020330905528213008,
+   "params_saved": 295911,
+   "macs_saved": 288070272,
+   "potential": 14483499.01042697
+  },
+  {
+   "region": "R121",
+   "spec": "width=32",
+   "quick_increase": 0.002666466962981302,
+   "params_saved": 36896,
+   "macs_saved": 35831808,
+   "potential": 13336866.296873748
+  },
+  {
+   "region": "R002",
+   "spec": "rank=36",
+   "quick_increase": 0.02912834139628206,
+   "params_saved": 387036,
+   "macs_saved": 376621056,
+   "potential": 13241805.094326435
+  },
+  {
+   "region": "R003",
+   "spec": "rank=48",
+   "quick_increase": 0.0083678154730173,
+   "params_saved": 110544,
+   "macs_saved": 107606016,
+   "potential": 13054606.628149673
+  },
+  {
+   "region": "R057",
+   "spec": "rank=72",
+   "quick_increase": 0.025532899167909382,
+   "params_saved": 331704,
+   "macs_saved": 322818048,
+   "potential": 12940557.282543775
+  },
+  {
+   "region": "R027",
+   "spec": "rank=38",
+   "quick_increase": 0.04034505235918456,
+   "params_saved": 516826,
+   "macs_saved": 502908672,
+   "potential": 12778472.763743011
+  },
+  {
+   "region": "R064",
+   "spec": "rank=36",
+   "quick_increase": 0.030375539878270297,
+   "params_saved": 387036,
+   "macs_saved": 376621056,
+   "potential": 12699889.864000894
+  },
+  {
+   "region": "R026",
+   "spec": "rank=153",
+   "quick_increase": 0.0238440357177844,
+   "params_saved": 295911,
+   "macs_saved": 288070272,
+   "potential": 12358442.974598994
+  },
+  {
+   "region": "R034",
+   "spec": "rank=38",
+   "quick_increase": 0.04184304613822113,
+   "params_saved": 516826,
+   "macs_saved": 502908672,
+   "potential": 12322090.25297845
+  },
+  {
+   "region": "R009",
+   "spec": "rank=72",
+   "quick_increase": 0.0269950549531527,
+   "params_saved": 331704,
+   "macs_saved": 322818048,
+   "potential": 12242233.890040658
+  },
+  {
+   "region": "R041",
+   "spec": "rank=38",
+   "quick_increase": 0.043135898345860305,
+   "params_saved": 516826,
+   "macs_saved": 502908672,
+   "potential": 11953631.583313322
+  },
+  {
+   "region": "R050",
+   "spec": "rank=28",
+   "quick_increase": 0.0015109244360176923,
+   "params_saved": 18916,
+   "macs_saved": 294617088,
+   "potential": 11742326.068851221
+  },
+  {
+   "region": "R060",
+   "spec": "rank=38",
+   "quick_increase": 0.044778027664793156,
+   "params_saved": 516826,
+   "macs_saved": 502908672,
+   "potential": 11516236.94027557
+  },
+  {
+   "region": "R020",
+   "spec": "rank=76",
+   "quick_increase": 0.03915074278892368,
+   "params_saved": 443828,
+   "macs_saved": 431918592,
+   "potential": 11307505.755668031
+  },
+  {
+   "region": "R006",
+   "spec": "rank=38",
+   "quick_increase": 0.04629857847553445,
+   "params_saved": 516826,
+   "macs_saved": 502908672,
+   "potential": 11138832.631963447
+  },
+  {
+   "region": "R009",
+   "spec": "rank=36",
+   "quick_increase": 0.03469196962825716,
+   "params_saved": 387036,
+   "macs_saved": 376621056,
+   "potential": 11124291.154981324
+  },
+  {
+   "region": "R058",
+   "spec": "rank=96",
+   "quick_increase": 0.006669006805358306,
+   "params_saved": 73632,
+   "macs_saved": 71737344,
+   "potential": 10877814.444168285
+  },
+  {
+   "region": "R044",
+   "spec": "rank=36",
+   "quick_increase": 0.03619784173257354,
+   "params_saved": 387036,
+   "macs_saved": 376621056,
+   "potential": 10662782.731037019
+  },
+  {
+   "region": "R083",
+   "spec": "remove",
+   "quick_increase": 0.11593954559184803,
+   "params_saved": 1182336,
+   "macs_saved": 1147797504,
+   "potential": 10189078.16270405
+  },
+  {
+   "region": "R037",
+   "spec": "rank=144",
+   "quick_increase": 0.021678433403398714,
+   "params_saved": 221040,
+   "macs_saved": 215212032,
+   "potential": 10149490.365340272
+  },
+  {
+   "region": "R053",
+   "spec": "rank=38",
+   "quick_increase": 0.05083284314373167,
+   "params_saved": 516826,
+   "macs_saved": 502908672,
+   "potential": 10147204.987978488
+  },
+  {
+   "region": "R040",
+   "spec": "rank=76",
+   "quick_increase": 0.04390431769417785,
+   "params_saved": 443828,
+   "macs_saved": 431918592,
+   "potential": 10086010.265731769
+  },
+  {
+   "region": "R003",
+   "spec": "rank=24",
+   "quick_increase": 0.012692453887242855,
+   "params_saved": 129000,
+   "macs_saved": 125540352,
+   "potential": 10084069.9632026
+  },
+  {
+   "region": "R013",
+   "spec": "rank=153",
+   "quick_increase": 0.029575732769364482,
+   "params_saved": 295911,
+   "macs_saved": 288070272,
+   "potential": 9971480.815647507
+  },
+  {
+   "region": "R121",
+   "spec": "width=16",
+   "quick_increase": 0.00581149477687475,
+   "params_saved": 55344,
+   "macs_saved": 53747712,
+   "potential": 9362099.111801786
+  },
+  {
+   "region": "R020",
+   "spec": "rank=38",
+   "quick_increase": 0.055120189667804166,
+   "params_saved": 516826,
+   "macs_saved": 502908672,
+   "potential": 9359366.621323515
+  },
+  {
+   "region": "R012",
+   "spec": "rank=153",
+   "quick_increase": 0.03154215939995831,
+   "params_saved": 295911,
+   "macs_saved": 288070272,
+   "potential": 9351795.377163477
+  },
+  {
+   "region": "R110",
+   "spec": "rank=7",
+   "quick_increase": 0.0033687756371395894,
+   "params_saved": 32377,
+   "macs_saved": 8160768,
+   "potential": 9333840.924545532
+  },
+  {
+   "region": "R069",
+   "spec": "width=32",
+   "quick_increase": 0.0039417326316998555,
+   "params_saved": 36896,
+   "macs_saved": 143327232,
+   "potential": 9128758.223792361
+  },
+  {
+   "region": "R047",
+   "spec": "rank=96",
+   "quick_increase": 0.008014073360225029,
+   "params_saved": 73632,
+   "macs_saved": 71737344,
+   "potential": 9074603.683144167
+  },
+  {
+   "region": "R057",
+   "spec": "rank=36",
+   "quick_increase": 0.042550929503028606,
+   "params_saved": 387036,
+   "macs_saved": 376621056,
+   "potential": 9074503.28773062
+  },
+  {
+   "region": "R019",
+   "spec": "rank=76",
+   "quick_increase": 0.04909251780757869,
+   "params_saved": 443828,
+   "macs_saved": 431918592,
+   "potential": 9022266.388886137
+  },
+  {
+   "region": "R117",
+   "spec": "width=48",
+   "quick_increase": 0.0019517841433345242,
+   "params_saved": 18448,
+   "macs_saved": 17915904,
+   "potential": 8991199.225284308
+  },
+  {
+   "region": "R117",
+   "spec": "width=32",
+   "quick_increase": 0.004008214585526796,
+   "params_saved": 36896,
+   "macs_saved": 35831808,
+   "potential": 8981030.379957339
+  },
+  {
+   "region": "R013",
+   "spec": "rank=76",
+   "quick_increase": 0.051227949896500834,
+   "params_saved": 443828,
+   "macs_saved": 431918592,
+   "potential": 8646906.8196752
+  },
+  {
+   "region": "R071",
+   "spec": "rank=24",
+   "quick_increase": 0.014981089858841192,
+   "params_saved": 129000,
+   "macs_saved": 125540352,
+   "potential": 8553758.462248972
+  },
+  {
+   "region": "R051",
+   "spec": "width=32",
+   "quick_increase": 0.004237828959335952,
+   "params_saved": 36896,
+   "macs_saved": 573308928,
+   "potential": 8505637.34667126
+  },
+  {
+   "region": "R026",
+   "spec": "rank=76",
+   "quick_increase": 0.05317657985719705,
+   "params_saved": 443828,
+   "macs_saved": 431918592,
+   "potential": 8330639.864451508
+  },
+  {
+   "region": "R069",
+   "spec": "width=48",
+   "quick_increase": 0.002141057259681018,
+   "params_saved": 18448,
+   "macs_saved": 71663616,
+   "potential": 8231828.937126669
+  },
+  {
+   "region": "R051",
+   "spec": "width=48",
+   "quick_increase": 0.002194206374499144,
+   "params_saved": 18448,
+   "macs_saved": 286654464,
+   "potential": 8041124.898376872
+  },
+  {
+   "region": "R033",
+   "spec": "rank=76",
+   "quick_increase": 0.05525586948860366,
+   "params_saved": 443828,
+   "macs_saved": 431918592,
+   "potential": 8017722.494475002
+  },
+  {
+   "region": "R013",
+   "spec": "rank=38",
+   "quick_increase": 0.06622884868971067,
+   "params_saved": 516826,
+   "macs_saved": 502908672,
+   "potential": 7791873.524259937
+  },
+  {
+   "region": "R068",
+   "spec": "rank=14",
+   "quick_increase": 0.003482258744327489,
+   "params_saved": 27890,
+   "macs_saved": 108490752,
+   "potential": 7785590.598156498
+  },
+  {
+   "region": "R050",
+   "spec": "rank=14",
+   "quick_increase": 0.0035475989573983792,
+   "params_saved": 27890,
+   "macs_saved": 433963008,
+   "potential": 7646125.66396069
+  },
+  {
+   "region": "R126",
+   "spec": "width=48",
+   "quick_increase": 0.00237060454880235,
+   "params_saved": 18448,
+   "macs_saved": 71663616,
+   "potential": 7466998.313810622
+  },
+  {
+   "region": "R001",
+   "spec": "rank=116",
+   "quick_increase": 0.015292257260152837,
+   "params_saved": 112924,
+   "macs_saved": 109874880,
+   "potential": 7336415.841511132
+  },
+  {
+   "region": "R058",
+   "spec": "rank=48",
+   "quick_increase": 0.015273812851977401,
+   "params_saved": 110544,
+   "macs_saved": 107606016,
+   "potential": 7190408.850708865
+  },
+  {
+   "region": "R012",
+   "spec": "rank=76",
+   "quick_increase": 0.06210900356274561,
+   "params_saved": 443828,
+   "macs_saved": 431918592,
+   "potential": 7134465.665445736
+  },
+  {
+   "region": "R016",
+   "spec": "rank=72",
+   "quick_increase": 0.04656795801589576,
+   "params_saved": 331704,
+   "macs_saved": 322818048,
+   "potential": 7107746.173231255
+  },
+  {
+   "region": "R040",
+   "spec": "rank=38",
+   "quick_increase": 0.07262552657442037,
+   "params_saved": 516826,
+   "macs_saved": 502908672,
+   "potential": 7106528.12490989
+  },
+  {
+   "region": "R117",
+   "spec": "width=16",
+   "quick_increase": 0.007762400275232616,
+   "params_saved": 55344,
+   "macs_saved": 53747712,
+   "potential": 7039071.792661001
+  },
+  {
+   "region": "R019",
+   "spec": "rank=38",
+   "quick_increase": 0.07378877765918554,
+   "params_saved": 516826,
+   "macs_saved": 502908672,
+   "potential": 6994648.123479282
+  },
+  {
+   "region": "R016",
+   "spec": "rank=36",
+   "quick_increase": 0.055485680278180655,
+   "params_saved": 387036,
+   "macs_saved": 376621056,
+   "potential": 6962872.417195644
+  },
+  {
+   "region": "R037",
+   "spec": "rank=72",
+   "quick_increase": 0.048117443352265865,
+   "params_saved": 331704,
+   "macs_saved": 322818048,
+   "potential": 6879336.126900066
+  },
+  {
+   "region": "R065",
+   "spec": "rank=42",
+   "quick_increase": 0.005401438550160054,
+   "params_saved": 37398,
+   "macs_saved": 36391680,
+   "potential": 6797858.3526870385
+  },
+  {
+   "region": "R120",
+   "spec": "rank=28",
+   "quick_increase": 0.00268774778524477,
+   "params_saved": 18916,
+   "macs_saved": 18413568,
+   "potential": 6785405.803251006
+  },
+  {
+   "region": "R015",
+   "spec": "remove",
+   "quick_increase": 0.1744996706625541,
+   "params_saved": 1182336,
+   "macs_saved": 1147797504,
+   "potential": 6771696.621840035
+  },
+  {
+   "region": "R121",
+   "spec": "width=8",
+   "quick_increase": 0.009600666707956222,
+   "params_saved": 64568,
+   "macs_saved": 62705664,
+   "potential": 6656037.357416175
+  },
+  {
+   "region": "R008",
+   "spec": "remove",
+   "quick_increase": 0.17755217668337742,
+   "params_saved": 1182336,
+   "macs_saved": 1147797504,
+   "potential": 6655342.040121646
+  },
+  {
+   "region": "R023",
+   "spec": "rank=72",
+   "quick_increase": 0.050403731369836016,
+   "params_saved": 331704,
+   "macs_saved": 322818048,
+   "potential": 6567910.746454555
+  },
+  {
+   "region": "R036",
+   "spec": "remove",
+   "quick_increase": 0.1804061009118255,
+   "params_saved": 1182336,
+   "macs_saved": 1147797504,
+   "potential": 6550116.555769787
+  },
+  {
+   "region": "R069",
+   "spec": "width=16",
+   "quick_increase": 0.008510335986333327,
+   "params_saved": 55344,
+   "macs_saved": 214990848,
+   "potential": 6427623.7405653205
+  },
+  {
+   "region": "R126",
+   "spec": "width=32",
+   "quick_increase": 0.005719793651198451,
+   "params_saved": 36896,
+   "macs_saved": 143327232,
+   "potential": 6339743.6767199
+  },
+  {
+   "region": "R023",
+   "spec": "rank=36",
+   "quick_increase": 0.061880226191855625,
+   "params_saved": 387036,
+   "macs_saved": 376621056,
+   "potential": 6244507.704795334
+  },
+  {
+   "region": "R051",
+   "spec": "width=16",
+   "quick_increase": 0.00891291245183856,
+   "params_saved": 55344,
+   "macs_saved": 859963392,
+   "potential": 6140523.420785063
+  },
+  {
+   "region": "R114",
+   "spec": "rank=7",
+   "quick_increase": 0.016075455921961163,
+   "params_saved": 97977,
+   "macs_saved": 95302656,
+   "potential": 6057139.93303757
+  },
+  {
+   "region": "R115",
+   "spec": "rank=28",
+   "quick_increase": 0.0030364938649352713,
+   "params_saved": 18916,
+   "macs_saved": 18413568,
+   "potential": 6030937.988265562
+  },
+  {
+   "region": "R037",
+   "spec": "rank=36",
+   "quick_increase": 0.06717711194179816,
+   "params_saved": 387036,
+   "macs_saved": 376621056,
+   "potential": 5752862.880541411
+  },
+  {
+   "region": "R116",
+   "spec": "rank=28",
+   "quick_increase": 0.0031893298273720574,
+   "params_saved": 18916,
+   "macs_saved": 18413568,
+   "potential": 5750715.493043928
+  },
+  {
+   "region": "R012",
+   "spec": "rank=38",
+   "quick_increase": 0.09004826250118045,
+   "params_saved": 516826,
+   "macs_saved": 502908672,
+   "potential": 5733066.679939975
+  },
+  {
+   "region": "R067",
+   "spec": "rank=28",
+   "quick_increase": 0.003271659013463513,
+   "params_saved": 18916,
+   "macs_saved": 73654272,
+   "potential": 5610294.494332234
+  },
+  {
+   "region": "R017",
+   "spec": "rank=96",
+   "quick_increase": 0.013030896725792093,
+   "params_saved": 73632,
+   "macs_saved": 71737344,
+   "potential": 5607537.819970045
+  },
+  {
+   "region": "R018",
+   "spec": "remove",
+   "quick_increase": 0.10708122378608602,
+   "params_saved": 592128,
+   "macs_saved": 1300986624,
+   "potential": 5524549.721337185
+  },
+  {
+   "region": "R047",
+   "spec": "rank=48",
+   "quick_increase": 0.01996629295017438,
+   "params_saved": 110544,
+   "macs_saved": 107606016,
+   "potential": 5508939.80639505
+  },
+  {
+   "region": "R126",
+   "spec": "width=16",
+   "quick_increase": 0.00997332263659604,
+   "params_saved": 55344,
+   "macs_saved": 214990848,
+   "potential": 5494115.695146816
+  },
+  {
+   "region": "R029",
+   "spec": "remove",
+   "quick_increase": 0.21512217248363147,
+   "params_saved": 1182336,
+   "macs_saved": 1147797504,
+   "potential": 5493560.381609481
+  },
+  {
+   "region": "R117",
+   "spec": "width=8",
+   "quick_increase": 0.0117999578213845,
+   "params_saved": 64568,
+   "macs_saved": 62705664,
+   "potential": 5425901.58462325
+  },
+  {
+   "region": "R065",
+   "spec": "rank=21",
+   "quick_increase": 0.01020369680583599,
+   "params_saved": 55563,
+   "macs_saved": 54027648,
+   "potential": 5392530.569079755
+  },
+  {
+   "region": "R024",
+   "spec": "rank=96",
+   "quick_increase": 0.013563144584538146,
+   "params_saved": 73632,
+   "macs_saved": 71737344,
+   "potential": 5389096.158971004
+  },
+  {
+   "region": "R026",
+   "spec": "rank=38",
+   "quick_increase": 0.09585171473338813,
+   "params_saved": 516826,
+   "macs_saved": 502908672,
+   "potential": 5386313.328907723
+  },
+  {
+   "region": "R043",
+   "spec": "remove",
+   "quick_increase": 0.22151918725678743,
+   "params_saved": 1182336,
+   "macs_saved": 1147797504,
+   "potential": 5334989.332986055
+  },
+  {
+   "region": "R050",
+   "spec": "rank=7",
+   "quick_increase": 0.005995059661984549,
+   "params_saved": 32377,
+   "macs_saved": 503635968,
+   "potential": 5312007.067287355
+  },
+  {
+   "region": "R119",
+   "spec": "rank=28",
+   "quick_increase": 0.0034919768718384586,
+   "params_saved": 18916,
+   "macs_saved": 18413568,
+   "potential": 5266180.901192258
+  },
+  {
+   "region": "R051",
+   "spec": "width=8",
+   "quick_increase": 0.012161769432128572,
+   "params_saved": 64568,
+   "macs_saved": 1003290624,
+   "potential": 5265797.922346952
+  },
+  {
+   "region": "R112",
+   "spec": "remove",
+   "quick_increase": 0.014125385483339595,
+   "params_saved": 73856,
+   "macs_saved": 18579456,
+   "potential": 5191845.2464081375
+  },
+  {
+   "region": "R125",
+   "spec": "rank=28",
+   "quick_increase": 0.003570964013522489,
+   "params_saved": 18916,
+   "macs_saved": 73654272,
+   "potential": 5152869.908372943
+  },
+  {
+   "region": "R011",
+   "spec": "remove",
+   "quick_increase": 0.11545602593716292,
+   "params_saved": 592128,
+   "macs_saved": 1300986624,
+   "potential": 5124163.756912058
+  },
+  {
+   "region": "R120",
+   "spec": "rank=14",
+   "quick_increase": 0.005447014993734402,
+   "params_saved": 27890,
+   "macs_saved": 27122688,
+   "potential": 5027929.441601111
+  },
+  {
+   "region": "R048",
+   "spec": "rank=28",
+   "quick_increase": 0.003774899889062104,
+   "params_saved": 18916,
+   "macs_saved": 294617088,
+   "potential": 4881674.505551808
+  },
+  {
+   "region": "R126",
+   "spec": "width=8",
+   "quick_increase": 0.013135420870155599,
+   "params_saved": 64568,
+   "macs_saved": 250822656,
+   "potential": 4878424.3911422305
+  },
+  {
+   "region": "R131",
+   "spec": "width=32",
+   "quick_increase": 0.007469987066547515,
+   "params_saved": 36896,
+   "macs_saved": 573308928,
+   "potential": 4873984.549200472
+  },
+  {
+   "region": "R094",
+   "spec": "remove",
+   "quick_increase": 0.12426868918651919,
+   "params_saved": 592384,
+   "macs_saved": 1300986624,
+   "potential": 4763128.114276296
+  },
+  {
+   "region": "R069",
+   "spec": "width=8",
+   "quick_increase": 0.013459044645453106,
+   "params_saved": 64568,
+   "macs_saved": 250822656,
+   "potential": 4761987.417871086
+  },
+  {
+   "region": "R131",
+   "spec": "width=48",
+   "quick_increase": 0.0037988477057393534,
+   "params_saved": 18448,
+   "macs_saved": 286654464,
+   "potential": 4731654.425189105
+  },
+  {
+   "region": "R116",
+   "spec": "rank=14",
+   "quick_increase": 0.005813395418504998,
+   "params_saved": 27890,
+   "macs_saved": 27122688,
+   "potential": 4716410.458993294
+  },
+  {
+   "region": "R058",
+   "spec": "rank=24",
+   "quick_increase": 0.02764789431965011,
+   "params_saved": 129000,
+   "macs_saved": 125540352,
+   "potential": 4649001.416610074
+  },
+  {
+   "region": "R033",
+   "spec": "rank=38",
+   "quick_increase": 0.11268179537965706,
+   "params_saved": 516826,
+   "macs_saved": 502908672,
+   "potential": 4582530.347741052
+  },
+  {
+   "region": "R130",
+   "spec": "rank=28",
+   "quick_increase": 0.004095383822190762,
+   "params_saved": 18916,
+   "macs_saved": 294617088,
+   "potential": 4508765.062196948
+  },
+  {
+   "region": "R030",
+   "spec": "rank=36",
+   "quick_increase": 0.08635431143854319,
+   "params_saved": 387036,
+   "macs_saved": 376621056,
+   "potential": 4476769.215554136
+  },
+  {
+   "region": "R031",
+   "spec": "rank=96",
+   "quick_increase": 0.016348095024120653,
+   "params_saved": 73632,
+   "macs_saved": 71737344,
+   "potential": 4476627.833923674
+  },
+  {
+   "region": "R022",
+   "spec": "remove",
+   "quick_increase": 0.2668127004237435,
+   "params_saved": 1182336,
+   "macs_saved": 1147797504,
+   "potential": 4429673.065848703
+  },
+  {
+   "region": "R131",
+   "spec": "width=16",
+   "quick_increase": 0.012549667359932595,
+   "params_saved": 55344,
+   "macs_saved": 859963392,
+   "potential": 4375134.809892338
+  },
+  {
+   "region": "R068",
+   "spec": "rank=7",
+   "quick_increase": 0.007610676751415801,
+   "params_saved": 32377,
+   "macs_saved": 125908992,
+   "potential": 4198982.92248538
+  },
+  {
+   "region": "R038",
+   "spec": "rank=96",
+   "quick_increase": 0.01752425299033503,
+   "params_saved": 73632,
+   "macs_saved": 71737344,
+   "potential": 4177879.2009158675
+  },
+  {
+   "region": "R125",
+   "spec": "rank=14",
+   "quick_increase": 0.006589566462376212,
+   "params_saved": 27890,
+   "macs_saved": 108490752,
+   "potential": 4169178.997900732
+  },
+  {
+   "region": "R056",
+   "spec": "remove",
+   "quick_increase": 0.2849959752717022,
+   "params_saved": 1182336,
+   "macs_saved": 1147797504,
+   "potential": 4147150.7932485198
+  },
+  {
+   "region": "R017",
+   "spec": "rank=48",
+   "quick_increase": 0.02656521869151312,
+   "params_saved": 110544,
+   "macs_saved": 107606016,
+   "potential": 4145625.1035804716
+  },
+  {
+   "region": "R010",
+   "spec": "rank=48",
+   "quick_increase": 0.02666008650865476,
+   "params_saved": 110544,
+   "macs_saved": 107606016,
+   "potential": 4130928.349736381
+  },
+  {
+   "region": "R010",
+   "spec": "rank=96",
+   "quick_increase": 0.017877582268948658,
+   "params_saved": 73632,
+   "macs_saved": 71737344,
+   "potential": 4095767.6565429536
+  },
+  {
+   "region": "R124",
+   "spec": "rank=28",
+   "quick_increase": 0.004568337072634709,
+   "params_saved": 18916,
+   "macs_saved": 73654272,
+   "potential": 4051978.189596369
+  },
+  {
+   "region": "R119",
+   "spec": "rank=14",
+   "quick_increase": 0.0068291402052639,
+   "params_saved": 27890,
+   "macs_saved": 27122688,
+   "potential": 4025030.404033771
+  },
+  {
+   "region": "R087",
+   "spec": "remove",
+   "quick_increase": 0.1481874492400248,
+   "params_saved": 592384,
+   "macs_saved": 1300986624,
+   "potential": 3994835.726394756
+  },
+  {
+   "region": "R065",
+   "spec": "rank=10",
+   "quick_increase": 0.016270740629782413,
+   "params_saved": 65078,
+   "macs_saved": 63265536,
+   "potential": 3975263.0300431903
+  },
+  {
+   "region": "R120",
+   "spec": "rank=7",
+   "quick_increase": 0.008074693433925563,
+   "params_saved": 32377,
+   "macs_saved": 31477248,
+   "potential": 3960637.822286171
+  },
+  {
+   "region": "R079",
+   "spec": "remove",
+   "quick_increase": 0.15514849252719493,
+   "params_saved": 592384,
+   "macs_saved": 1300986624,
+   "potential": 3815714.9892855287
+  },
+  {
+   "region": "R010",
+   "spec": "rank=24",
+   "quick_increase": 0.03384774090439656,
+   "params_saved": 129000,
+   "macs_saved": 125540352,
+   "potential": 3799958.3054227107
+  },
+  {
+   "region": "R047",
+   "spec": "rank=24",
+   "quick_increase": 0.0352201355273775,
+   "params_saved": 129000,
+   "macs_saved": 125540352,
+   "potential": 3652307.6164305466
+  },
+  {
+   "region": "R024",
+   "spec": "rank=48",
+   "quick_increase": 0.031779999566180286,
+   "params_saved": 110544,
+   "macs_saved": 107606016,
+   "potential": 3467503.183948282
+  },
+  {
+   "region": "R049",
+   "spec": "remove",
+   "quick_increase": 0.1756607655301229,
+   "params_saved": 592384,
+   "macs_saved": 1300986624,
+   "potential": 3370399.5212655915
+  },
+  {
+   "region": "R129",
+   "spec": "rank=28",
+   "quick_increase": 0.0056380329081733346,
+   "params_saved": 18916,
+   "macs_saved": 294617088,
+   "potential": 3296600.124592486
+  },
+  {
+   "region": "R131",
+   "spec": "width=8",
+   "quick_increase": 0.019764567117783575,
+   "params_saved": 64568,
+   "macs_saved": 1003290624,
+   "potential": 3250410.6239594864
+  },
+  {
+   "region": "R017",
+   "spec": "rank=24",
+   "quick_increase": 0.03965991243630418,
+   "params_saved": 129000,
+   "macs_saved": 125540352,
+   "potential": 3244473.946130023
+  },
+  {
+   "region": "R116",
+   "spec": "rank=7",
+   "quick_increase": 0.00996751531413141,
+   "params_saved": 32377,
+   "macs_saved": 31477248,
+   "potential": 3215987.1616538363
+  },
+  {
+   "region": "R025",
+   "spec": "remove",
+   "quick_increase": 0.186227065925418,
+   "params_saved": 592128,
+   "macs_saved": 1300986624,
+   "potential": 3177895.798761807
+  },
+  {
+   "region": "R122",
+   "spec": "remove",
+   "quick_increase": 0.02342135141744261,
+   "params_saved": 73856,
+   "macs_saved": 71663616,
+   "potential": 3139955.6381454756
+  },
+  {
+   "region": "R119",
+   "spec": "rank=7",
+   "quick_increase": 0.0102260997131681,
+   "params_saved": 32377,
+   "macs_saved": 31477248,
+   "potential": 3135452.96862784
+  },
+  {
+   "region": "R067",
+   "spec": "rank=14",
+   "quick_increase": 0.00893775025982134,
+   "params_saved": 27890,
+   "macs_saved": 108490752,
+   "potential": 3085944.975044192
+  },
+  {
+   "region": "R115",
+   "spec": "rank=14",
+   "quick_increase": 0.00909370653333783,
+   "params_saved": 27890,
+   "macs_saved": 27122688,
+   "potential": 3033596.939261272
+  },
+  {
+   "region": "R135",
+   "spec": "width=48",
+   "quick_increase": 0.0017944646994340445,
+   "params_saved": 5648,
+   "macs_saved": 350355456,
+   "potential": 2981317.098010479
+  },
+  {
+   "region": "R001",
+   "spec": "rank=58",
+   "quick_increase": 0.0570371299050403,
+   "params_saved": 169358,
+   "macs_saved": 164672352,
+   "potential": 2964062.078047435
+  },
+  {
+   "region": "R072",
+   "spec": "remove",
+   "quick_increase": 0.20143265556700862,
+   "params_saved": 592384,
+   "macs_saved": 1300986624,
+   "potential": 2939394.6024942608
+  },
+  {
+   "region": "R125",
+   "spec": "rank=7",
+   "quick_increase": 0.011395913542265972,
+   "params_saved": 32377,
+   "macs_saved": 125908992,
+   "potential": 2816392.0928043216
+  },
+  {
+   "region": "R124",
+   "spec": "rank=14",
+   "quick_increase": 0.009819123483911639,
+   "params_saved": 27890,
+   "macs_saved": 108490752,
+   "potential": 2811740.3765802793
+  },
+  {
+   "region": "R038",
+   "spec": "rank=48",
+   "quick_increase": 0.039849741410126344,
+   "params_saved": 110544,
+   "macs_saved": 107606016,
+   "potential": 2767076.734368539
+  },
+  {
+   "region": "R066",
+   "spec": "rank=29",
+   "quick_increase": 0.010176580655665119,
+   "params_saved": 28291,
+   "macs_saved": 110356992,
+   "potential": 2752958.493485298
+  },
+  {
+   "region": "R066",
+   "spec": "rank=14",
+   "quick_increase": 0.015394384362322499,
+   "params_saved": 42226,
+   "macs_saved": 164477952,
+   "potential": 2725245.4187647775
+  },
+  {
+   "region": "R004",
+   "spec": "remove",
+   "quick_increase": 0.2195904929031523,
+   "params_saved": 592128,
+   "macs_saved": 1300986624,
+   "potential": 2695282.768840762
+  },
+  {
+   "region": "R048",
+   "spec": "rank=14",
+   "quick_increase": 0.010350302488182975,
+   "params_saved": 27890,
+   "macs_saved": 433963008,
+   "potential": 2668822.269167571
+  },
+  {
+   "region": "R031",
+   "spec": "rank=48",
+   "quick_increase": 0.041773822312824054,
+   "params_saved": 110544,
+   "macs_saved": 107606016,
+   "potential": 2639930.9615006265
+  },
+  {
+   "region": "R046",
+   "spec": "rank=27",
+   "quick_increase": 0.005273395773910403,
+   "params_saved": 14165,
+   "macs_saved": 221709312,
+   "potential": 2636135.6200069454
+  },
+  {
+   "region": "R059",
+   "spec": "remove",
+   "quick_increase": 0.23276033411074146,
+   "params_saved": 592384,
+   "macs_saved": 1300986624,
+   "potential": 2543945.5039099953
+  },
+  {
+   "region": "R024",
+   "spec": "rank=24",
+   "quick_increase": 0.05296598256481314,
+   "params_saved": 129000,
+   "macs_saved": 125540352,
+   "potential": 2430935.8606983935
+  },
+  {
+   "region": "R130",
+   "spec": "rank=14",
+   "quick_increase": 0.011834302262010338,
+   "params_saved": 27890,
+   "macs_saved": 433963008,
+   "potential": 2336961.0881048623
+  },
+  {
+   "region": "R129",
+   "spec": "rank=14",
+   "quick_increase": 0.012078616093966843,
+   "params_saved": 27890,
+   "macs_saved": 433963008,
+   "potential": 2290079.5775815947
+  },
+  {
+   "region": "R066",
+   "spec": "rank=7",
+   "quick_increase": 0.021345993959421744,
+   "params_saved": 48729,
+   "macs_saved": 189734400,
+   "potential": 2272172.6067908444
+  },
+  {
+   "region": "R115",
+   "spec": "rank=7",
+   "quick_increase": 0.014394442223168552,
+   "params_saved": 32377,
+   "macs_saved": 31477248,
+   "potential": 2233752.737876811
+  },
+  {
+   "region": "R048",
+   "spec": "rank=7",
+   "quick_increase": 0.014446113624427335,
+   "params_saved": 32377,
+   "macs_saved": 503635968,
+   "potential": 2225817.89445321
+  },
+  {
+   "region": "R070",
+   "spec": "remove",
+   "quick_increase": 0.033107699057014384,
+   "params_saved": 73856,
+   "macs_saved": 286654464,
+   "potential": 2224062.554686383
+  },
+  {
+   "region": "R067",
+   "spec": "rank=7",
+   "quick_increase": 0.014486226738980907,
+   "params_saved": 32377,
+   "macs_saved": 125908992,
+   "potential": 2219696.7440163405
+  },
+  {
+   "region": "R046",
+   "spec": "rank=13",
+   "quick_increase": 0.00948828000345183,
+   "params_saved": 21123,
+   "macs_saved": 329702400,
+   "potential": 2203001.997479799
+  },
+  {
+   "region": "R127",
+   "spec": "remove",
+   "quick_increase": 0.03582968741559234,
+   "params_saved": 73856,
+   "macs_saved": 286654464,
+   "potential": 2055570.3462076
+  },
+  {
+   "region": "R118",
+   "spec": "remove",
+   "quick_increase": 0.03704807944913113,
+   "params_saved": 73856,
+   "macs_saved": 71663616,
+   "potential": 1988151.234066757
+  },
+  {
+   "region": "R038",
+   "spec": "rank=24",
+   "quick_increase": 0.06824263270715944,
+   "params_saved": 129000,
+   "macs_saved": 125540352,
+   "potential": 1887548.0046657056
+  },
+  {
+   "region": "R124",
+   "spec": "rank=7",
+   "quick_increase": 0.01709731442273399,
+   "params_saved": 32377,
+   "macs_saved": 125908992,
+   "potential": 1882677.6788589286
+  },
+  {
+   "region": "R052",
+   "spec": "remove",
+   "quick_increase": 0.04063774951533826,
+   "params_saved": 73856,
+   "macs_saved": 1146617856,
+   "potential": 1812962.2003835118
+  },
+  {
+   "region": "R001",
+   "spec": "rank=29",
+   "quick_increase": 0.10960623080209848,
+   "params_saved": 197575,
+   "macs_saved": 192071088,
+   "potential": 1800946.0224406938
+  },
+  {
+   "region": "R031",
+   "spec": "rank=24",
+   "quick_increase": 0.07569478969764264,
+   "params_saved": 129000,
+   "macs_saved": 125540352,
+   "potential": 1701963.9544433244
+  },
+  {
+   "region": "R130",
+   "spec": "rank=7",
+   "quick_increase": 0.019408077169818606,
+   "params_saved": 32377,
+   "macs_saved": 503635968,
+   "potential": 1659671.5154526455
+  },
+  {
+   "region": "R134",
+   "spec": "rank=15",
+   "quick_increase": 0.0057148358616899726,
+   "params_saved": 9297,
+   "macs_saved": 579280896,
+   "potential": 1598841.346709656
+  },
+  {
+   "region": "R032",
+   "spec": "remove",
+   "quick_increase": 0.43560885683362593,
+   "params_saved": 592384,
+   "macs_saved": 1300986624,
+   "potential": 1359586.7761444198
+  },
+  {
+   "region": "R135",
+   "spec": "width=32",
+   "quick_increase": 0.00824817269306537,
+   "params_saved": 11296,
+   "macs_saved": 700710912,
+   "potential": 1353110.4848110438
+  },
+  {
+   "region": "R046",
+   "spec": "rank=6",
+   "quick_increase": 0.019076317572324447,
+   "params_saved": 24602,
+   "macs_saved": 383698944,
+   "potential": 1282936.6173777797
+  },
+  {
+   "region": "R045",
+   "spec": "rank=11",
+   "quick_increase": 0.023274495387135323,
+   "params_saved": 27877,
+   "macs_saved": 27107136,
+   "potential": 1192624.676524257
+  },
+  {
+   "region": "R129",
+   "spec": "rank=7",
+   "quick_increase": 0.030454958882381665,
+   "params_saved": 32377,
+   "macs_saved": 503635968,
+   "potential": 1059631.601031836
+  },
+  {
+   "region": "R045",
+   "spec": "rank=22",
+   "quick_increase": 0.018342075316547305,
+   "params_saved": 18890,
+   "macs_saved": 18382464,
+   "potential": 1024288.1929373096
+  },
+  {
+   "region": "R135",
+   "spec": "width=16",
+   "quick_increase": 0.01806405978744008,
+   "params_saved": 16944,
+   "macs_saved": 1051066368,
+   "potential": 932831.1070477915
+  },
+  {
+   "region": "R045",
+   "spec": "rank=5",
+   "quick_increase": 0.03676797039529284,
+   "params_saved": 32779,
+   "macs_saved": 31866048,
+   "potential": 889091.5243922703
+  },
+  {
+   "region": "R134",
+   "spec": "rank=7",
+   "quick_increase": 0.015892912723414327,
+   "params_saved": 14169,
+   "macs_saved": 881860608,
+   "potential": 885954.9379804945
+  },
+  {
+   "region": "R039",
+   "spec": "remove",
+   "quick_increase": 0.8088427973394728,
+   "params_saved": 592384,
+   "macs_saved": 1300986624,
+   "potential": 732294.0533598769
+  },
+  {
+   "region": "R135",
+   "spec": "width=8",
+   "quick_increase": 0.028267680076588468,
+   "params_saved": 19768,
+   "macs_saved": 1226244096,
+   "potential": 696849.3703619533
+  },
+  {
+   "region": "R113",
+   "spec": "rank=16",
+   "quick_increase": 0.0032913375933234313,
+   "params_saved": 2032,
+   "macs_saved": 1990656,
+   "potential": 599173.613385003
+  },
+  {
+   "region": "R134",
+   "spec": "rank=3",
+   "quick_increase": 0.02956606140063408,
+   "params_saved": 16605,
+   "macs_saved": 1033150464,
+   "potential": 559730.5208720793
+  },
+  {
+   "region": "R063",
+   "spec": "remove",
+   "quick_increase": 2.2389328528050045,
+   "params_saved": 1182336,
+   "macs_saved": 1147797504,
+   "potential": 528056.5662619907
+  },
+  {
+   "region": "R132",
+   "spec": "remove",
+   "quick_increase": 0.14324292561130197,
+   "params_saved": 73856,
+   "macs_saved": 1146617856,
+   "potential": 515239.93726954306
+  },
+  {
+   "region": "R136",
+   "spec": "rank=14",
+   "quick_increase": 0.009545424385724477,
+   "params_saved": 4722,
+   "macs_saved": 902264832,
+   "potential": 489558.55244572804
+  },
+  {
+   "region": "R113",
+   "spec": "rank=8",
+   "quick_increase": 0.006395436896670315,
+   "params_saved": 3064,
+   "macs_saved": 2985984,
+   "potential": 471715.7673521029
+  },
+  {
+   "region": "R113",
+   "spec": "rank=4",
+   "quick_increase": 0.0086922031179722,
+   "params_saved": 3580,
+   "macs_saved": 3483648,
+   "potential": 407178.9461599333
+  },
+  {
+   "region": "R136",
+   "spec": "rank=7",
+   "quick_increase": 0.021609497085522216,
+   "params_saved": 6969,
+   "macs_saved": 1329011712,
+   "potential": 321011.5818227561
+  },
+  {
+   "region": "R123",
+   "spec": "rank=16",
+   "quick_increase": 0.0076875275765274954,
+   "params_saved": 2032,
+   "macs_saved": 7962624,
+   "potential": 260930.05514672998
+  },
+  {
+   "region": "R123",
+   "spec": "rank=8",
+   "quick_increase": 0.01182885732027713,
+   "params_saved": 3064,
+   "macs_saved": 11943936,
+   "potential": 256856.11938636363
+  },
+  {
+   "region": "R128",
+   "spec": "rank=16",
+   "quick_increase": 0.0081207329837863,
+   "params_saved": 2032,
+   "macs_saved": 31850496,
+   "potential": 247179.905247829
+  },
+  {
+   "region": "R128",
+   "spec": "rank=8",
+   "quick_increase": 0.01277309318514008,
+   "params_saved": 3064,
+   "macs_saved": 47775744,
+   "potential": 238015.8331749588
+  },
+  {
+   "region": "R138",
+   "spec": "width=16",
+   "quick_increase": 0.022098583556233863,
+   "params_saved": 4656,
+   "macs_saved": 883975680,
+   "potential": 209743.1121316968
+  },
+  {
+   "region": "R138",
+   "spec": "width=8",
+   "quick_increase": 0.03427643713843272,
+   "params_saved": 6984,
+   "macs_saved": 1325963520,
+   "potential": 203162.41534501305
+  },
+  {
+   "region": "R138",
+   "spec": "width=24",
+   "quick_increase": 0.013271673826559081,
+   "params_saved": 2328,
+   "macs_saved": 441987840,
+   "potential": 174099.37081893822
+  },
+  {
+   "region": "R138",
+   "spec": "width=4",
+   "quick_increase": 0.048623146725060545,
+   "params_saved": 8148,
+   "macs_saved": 1546957440,
+   "potential": 167230.57822965097
+  },
+  {
+   "region": "R123",
+   "spec": "rank=4",
+   "quick_increase": 0.02215266342323869,
+   "params_saved": 3580,
+   "macs_saved": 13934592,
+   "potential": 160879.61840385222
+  },
+  {
+   "region": "R133",
+   "spec": "rank=16",
+   "quick_increase": 0.012953389955651833,
+   "params_saved": 2032,
+   "macs_saved": 127401984,
+   "potential": 155668.37479793426
+  },
+  {
+   "region": "R128",
+   "spec": "rank=4",
+   "quick_increase": 0.022948909034270146,
+   "params_saved": 3580,
+   "macs_saved": 55738368,
+   "potential": 155321.88506957516
+  },
+  {
+   "region": "R133",
+   "spec": "rank=8",
+   "quick_increase": 0.02232511081937548,
+   "params_saved": 3064,
+   "macs_saved": 191102976,
+   "potential": 136632.54664287675
+  },
+  {
+   "region": "R136",
+   "spec": "rank=3",
+   "quick_increase": 0.06324187385519031,
+   "params_saved": 8253,
+   "macs_saved": 1572867072,
+   "potential": 130292.95626567162
+  },
+  {
+   "region": "R133",
+   "spec": "rank=4",
+   "quick_increase": 0.02898513013946942,
+   "params_saved": 3580,
+   "macs_saved": 222953472,
+   "potential": 123086.95140207846
+  },
+  {
+   "region": "R137",
+   "spec": "rank=1",
+   "quick_increase": 0.2886491540503821,
+   "params_saved": 29,
+   "macs_saved": 5715360,
+   "potential": 100.43319467159363
+  }
+ ],
+ "screening_seconds": 1182,
+ "target": 0.017,
+ "steps": [
+  {
+   "region": "R106",
+   "spec": "rank=172",
+   "quick_increase": 5.2033124747155925e-05,
+   "params_saved": 666452,
+   "macs_saved": 167989248,
+   "potential": 4383597331.886499,
+   "increase": 5.3195345789657705e-05,
+   "global_error_after": 5.3195345789657705e-05,
+   "params_saved_verified": 666452,
+   "macs_saved_verified": 167989248,
+   "result": "applied",
+   "edit": "E001"
+  },
+  {
+   "region": "R108",
+   "spec": "width=192",
+   "quick_increase": 0.00011902719298233157,
+   "params_saved": 774272,
+   "macs_saved": 195084288,
+   "potential": 3535049641.3587275,
+   "result": "skipped: R108 overlaps nodes already changed by E001 (one edit per region)"
+  },
+  {
+   "region": "R097",
+   "spec": "width=768",
+   "quick_increase": 0.00010760710862355095,
+   "params_saved": 590592,
+   "macs_saved": 573898752,
+   "potential": 2844758081.3376985,
+   "increase": 0.00010513582560348311,
+   "global_error_after": 0.0001583311713931408,
+   "params_saved_verified": 590592,
+   "macs_saved_verified": 573898752,
+   "result": "applied",
+   "edit": "E002"
+  },
+  {
+   "region": "R108",
+   "spec": "width=288",
+   "quick_increase": 5.030171813022981e-05,
+   "params_saved": 387104,
+   "macs_saved": 97542144,
+   "potential": 2575512807.2760386,
+   "result": "skipped: R108 overlaps nodes already changed by E001 (one edit per region)"
+  },
+  {
+   "region": "R108",
+   "spec": "width=96",
+   "quick_increase": 0.0003648250505828127,
+   "params_saved": 1161440,
+   "macs_saved": 292626432,
+   "potential": 2498660514.4102044,
+   "result": "skipped: R108 overlaps nodes already changed by E001 (one edit per region)"
+  },
+  {
+   "region": "R096",
+   "spec": "rank=153",
+   "quick_increase": 8.497521017123173e-05,
+   "params_saved": 295911,
+   "macs_saved": 288070272,
+   "potential": 1599733281.6979902,
+   "result": "skipped: R096 overlaps nodes already changed by E002 (one edit per region)"
+  },
+  {
+   "region": "R108",
+   "spec": "width=48",
+   "quick_increase": 0.0008593097362287207,
+   "params_saved": 1355024,
+   "macs_saved": 341397504,
+   "potential": 1412498955.0579648,
+   "result": "skipped: R108 overlaps nodes already changed by E001 (one edit per region)"
+  },
+  {
+   "region": "R090",
+   "spec": "width=1152",
+   "quick_increase": 0.00013418532565888857,
+   "params_saved": 295296,
+   "macs_saved": 286949376,
+   "potential": 1260950058.1181781,
+   "increase": 7.594266318723377e-05,
+   "global_error_after": 0.00023427383458037457,
+   "params_saved_verified": 295296,
+   "macs_saved_verified": 286949376,
+   "result": "applied",
+   "edit": "E003"
+  },
+  {
+   "region": "R096",
+   "spec": "rank=76",
+   "quick_increase": 0.0002951268952465437,
+   "params_saved": 443828,
+   "macs_saved": 431918592,
+   "potential": 1123254340.1609468,
+   "result": "skipped: R096 overlaps nodes already changed by E002 (one edit per region)"
+  },
+  {
+   "region": "R089",
+   "spec": "rank=153",
+   "quick_increase": 0.00034521684132366836,
+   "params_saved": 295911,
+   "macs_saved": 288070272,
+   "potential": 664644668.6972373,
+   "result": "skipped: R089 overlaps nodes already changed by E003 (one edit per region)"
+  },
+  {
+   "region": "R096",
+   "spec": "rank=38",
+   "quick_increase": 0.0008098005879750205,
+   "params_saved": 516826,
+   "macs_saved": 502908672,
+   "potential": 568065141.7804865,
+   "result": "skipped: R096 overlaps nodes already changed by E002 (one edit per region)"
+  },
+  {
+   "region": "R095",
+   "spec": "rank=153",
+   "quick_increase": 0.0005040372389821337,
+   "params_saved": 295911,
+   "macs_saved": 288070272,
+   "potential": 489888670.6035561,
+   "result": "skipped: R095 overlaps nodes already changed by E002 (one edit per region)"
+  },
+  {
+   "region": "R089",
+   "spec": "rank=76",
+   "quick_increase": 0.0009574095529717172,
+   "params_saved": 443828,
+   "macs_saved": 431918592,
+   "potential": 419731407.5257566,
+   "result": "skipped: R089 overlaps nodes already changed by E003 (one edit per region)"
+  },
+  {
+   "region": "R100",
+   "spec": "rank=128",
+   "quick_increase": 0.00029891036784033187,
+   "params_saved": 147328,
+   "macs_saved": 143327232,
+   "potential": 369326073.9188649,
+   "increase": 0.00014310493122591484,
+   "global_error_after": 0.0003773787658062894,
+   "params_saved_verified": 147328,
+   "macs_saved_verified": 143327232,
+   "result": "applied",
+   "edit": "E004"
+  },
+  {
+   "region": "R095",
+   "spec": "rank=76",
+   "quick_increase": 0.0011050283372749578,
+   "params_saved": 443828,
+   "macs_saved": 431918592,
+   "potential": 368313330.29368365,
+   "result": "skipped: R095 overlaps nodes already changed by E002 (one edit per region)"
+  },
+  {
+   "region": "R082",
+   "spec": "width=1152",
+   "quick_increase": 0.0008911007520424259,
+   "params_saved": 295296,
+   "macs_saved": 286949376,
+   "potential": 297947508.7587859,
+   "increase": 0.0007474894095729417,
+   "global_error_after": 0.001124868175379231,
+   "params_saved_verified": 295296,
+   "macs_saved_verified": 286949376,
+   "result": "applied",
+   "edit": "E005"
+  },
+  {
+   "region": "R093",
+   "spec": "rank=96",
+   "quick_increase": 0.00014882305115210287,
+   "params_saved": 73632,
+   "macs_saved": 71737344,
+   "potential": 295921136.1610928,
+   "increase": 5.316506875088127e-06,
+   "global_error_after": 0.0011301846822543192,
+   "params_saved_verified": 73632,
+   "macs_saved_verified": 71737344,
+   "result": "applied",
+   "edit": "E006"
+  },
+  {
+   "region": "R002",
+   "spec": "rank=144",
+   "quick_increase": 0.0006709595681219217,
+   "params_saved": 221040,
+   "macs_saved": 215212032,
+   "potential": 286707642.1899262,
+   "increase": 0.0002224714847743137,
+   "global_error_after": 0.001352656167028633,
+   "params_saved_verified": 221040,
+   "macs_saved_verified": 215212032,
+   "result": "applied",
+   "edit": "E007"
+  },
+  {
+   "region": "R084",
+   "spec": "rank=144",
+   "quick_increase": 0.000737550250263283,
+   "params_saved": 221040,
+   "macs_saved": 215212032,
+   "potential": 263912523.37458715,
+   "increase": 0.00022268768115871543,
+   "global_error_after": 0.0015753438481873484,
+   "params_saved_verified": 221040,
+   "macs_saved_verified": 215212032,
+   "result": "applied",
+   "edit": "E008"
+  },
+  {
+   "region": "R086",
+   "spec": "rank=96",
+   "quick_increase": 0.00020626816504977965,
+   "params_saved": 73632,
+   "macs_saved": 71737344,
+   "potential": 240416760.22067827,
+   "increase": -8.286054781359909e-05,
+   "global_error_after": 0.0014924833003737493,
+   "params_saved_verified": 73632,
+   "macs_saved_verified": 71737344,
+   "result": "applied",
+   "edit": "E009"
+  },
+  {
+   "region": "R075",
+   "spec": "width=1152",
+   "quick_increase": 0.0011884002128373678,
+   "params_saved": 295296,
+   "macs_saved": 286949376,
+   "potential": 229195864.03178793,
+   "increase": 0.0005949445956311427,
+   "global_error_after": 0.002087427896004892,
+   "params_saved_verified": 295296,
+   "macs_saved_verified": 286949376,
+   "result": "applied",
+   "edit": "E010"
+  },
+  {
+   "region": "R089",
+   "spec": "rank=38",
+   "quick_increase": 0.002314238743914604,
+   "params_saved": 516826,
+   "macs_saved": 502908672,
+   "potential": 214074105.67936817,
+   "result": "skipped: R089 overlaps nodes already changed by E003 (one edit per region)"
+  },
+  {
+   "region": "R095",
+   "spec": "rank=38",
+   "quick_increase": 0.00245456343319261,
+   "params_saved": 516826,
+   "macs_saved": 502908672,
+   "potential": 202314803.88572216,
+   "result": "skipped: R095 overlaps nodes already changed by E002 (one edit per region)"
+  },
+  {
+   "region": "R088",
+   "spec": "rank=153",
+   "quick_increase": 0.0015377328462434594,
+   "params_saved": 295911,
+   "macs_saved": 288070272,
+   "potential": 180683315.1565252,
+   "result": "skipped: R088 overlaps nodes already changed by E003 (one edit per region)"
+  },
+  {
+   "region": "R081",
+   "spec": "rank=153",
+   "quick_increase": 0.0016054637176603525,
+   "params_saved": 295911,
+   "macs_saved": 288070272,
+   "potential": 173507648.93781894,
+   "result": "skipped: R081 overlaps nodes already changed by E005 (one edit per region)"
+  },
+  {
+   "region": "R092",
+   "spec": "rank=144",
+   "quick_increase": 0.0013554151079768722,
+   "params_saved": 221040,
+   "macs_saved": 215212032,
+   "potential": 151874196.43270084,
+   "increase": 0.0005431331630390661,
+   "global_error_after": 0.002630561059043958,
+   "params_saved_verified": 221040,
+   "macs_saved_verified": 215212032,
+   "result": "applied",
+   "edit": "E011"
+  },
+  {
+   "region": "R111",
+   "spec": "width=48",
+   "quick_increase": 3.023173521452002e-05,
+   "params_saved": 18448,
+   "macs_saved": 4644864,
+   "potential": 141655180.81757972,
+   "increase": -4.92804227160068e-07,
+   "global_error_after": 0.002630068254816798,
+   "params_saved_verified": 18448,
+   "macs_saved_verified": 4644864,
+   "result": "applied",
+   "edit": "E012"
+  },
+  {
+   "region": "R088",
+   "spec": "rank=76",
+   "quick_increase": 0.003075143042831628,
+   "params_saved": 443828,
+   "macs_saved": 431918592,
+   "potential": 139782048.87556475,
+   "result": "skipped: R088 overlaps nodes already changed by E003 (one edit per region)"
+  },
+  {
+   "region": "R081",
+   "spec": "rank=76",
+   "quick_increase": 0.003390337360760982,
+   "params_saved": 443828,
+   "macs_saved": 431918592,
+   "potential": 127159054.87807468,
+   "result": "skipped: R081 overlaps nodes already changed by E005 (one edit per region)"
+  },
+  {
+   "region": "R007",
+   "spec": "width=1152",
+   "quick_increase": 0.0023145744970790787,
+   "params_saved": 295296,
+   "macs_saved": 286949376,
+   "potential": 122297324.16921528,
+   "increase": 0.0009549033912592954,
+   "global_error_after": 0.0035849716460760934,
+   "params_saved_verified": 295296,
+   "macs_saved_verified": 286949376,
+   "result": "applied",
+   "edit": "E013"
+  },
+  {
+   "region": "R062",
+   "spec": "width=1152",
+   "quick_increase": 0.0029984443564729894,
+   "params_saved": 295296,
+   "macs_saved": 286949376,
+   "potential": 95304599.99486335,
+   "increase": 0.0011612038420834169,
+   "global_error_after": 0.00474617548815951,
+   "params_saved_verified": 295296,
+   "macs_saved_verified": 286949376,
+   "result": "applied",
+   "edit": "E014"
+  },
+  {
+   "region": "R107",
+   "spec": "rank=31",
+   "quick_increase": 0.001092608528736827,
+   "params_saved": 111969,
+   "macs_saved": 28240128,
+   "potential": 93885795.13060668,
+   "increase": 4.921462534217616e-05,
+   "global_error_after": 0.004795390113501686,
+   "params_saved_verified": 111969,
+   "macs_saved_verified": 28240128,
+   "result": "applied",
+   "edit": "E015"
+  },
+  {
+   "region": "R074",
+   "spec": "rank=153",
+   "quick_increase": 0.003116089374649623,
+   "params_saved": 295911,
+   "macs_saved": 288070272,
+   "potential": 92009569.86222999,
+   "result": "skipped: R074 overlaps nodes already changed by E010 (one edit per region)"
+  },
+  {
+   "region": "R085",
+   "spec": "rank=76",
+   "quick_increase": 0.0007766189819782502,
+   "params_saved": 74420,
+   "macs_saved": 72410112,
+   "potential": 84894351.51410677,
+   "increase": -0.0001284065257306649,
+   "global_error_after": 0.0046669835877710215,
+   "params_saved_verified": 74420,
+   "macs_saved_verified": 72410112,
+   "result": "applied",
+   "edit": "E016"
+  },
+  {
+   "region": "R080",
+   "spec": "rank=153",
+   "quick_increase": 0.003674926837478736,
+   "params_saved": 295911,
+   "macs_saved": 288070272,
+   "potential": 78388539.10017452,
+   "result": "skipped: R080 overlaps nodes already changed by E005 (one edit per region)"
+  },
+  {
+   "region": "R081",
+   "spec": "rank=38",
+   "quick_increase": 0.007235249129042481,
+   "params_saved": 516826,
+   "macs_saved": 502908672,
+   "potential": 70457865.9712768,
+   "result": "skipped: R081 overlaps nodes already changed by E005 (one edit per region)"
+  },
+  {
+   "region": "R055",
+   "spec": "width=1152",
+   "quick_increase": 0.004222393499140076,
+   "params_saved": 295296,
+   "macs_saved": 286949376,
+   "potential": 68317704.08195089,
+   "increase": 0.0021165181718433533,
+   "global_error_after": 0.006783501759614375,
+   "params_saved_verified": 295296,
+   "macs_saved_verified": 286949376,
+   "result": "applied",
+   "edit": "E017"
+  },
+  {
+   "region": "R088",
+   "spec": "rank=38",
+   "quick_increase": 0.007482454298086269,
+   "params_saved": 516826,
+   "macs_saved": 502908672,
+   "potential": 68160780.09602265,
+   "result": "skipped: R088 overlaps nodes already changed by E003 (one edit per region)"
+  },
+  {
+   "region": "R080",
+   "spec": "rank=76",
+   "quick_increase": 0.006533416806175344,
+   "params_saved": 443828,
+   "macs_saved": 431918592,
+   "potential": 66907901.75989253,
+   "result": "skipped: R080 overlaps nodes already changed by E005 (one edit per region)"
+  },
+  {
+   "region": "R078",
+   "spec": "rank=96",
+   "quick_increase": 0.001031447510361376,
+   "params_saved": 73632,
+   "macs_saved": 71737344,
+   "potential": 65077698.546070844,
+   "increase": 7.182677342479522e-05,
+   "global_error_after": 0.00685532853303917,
+   "params_saved_verified": 73632,
+   "macs_saved_verified": 71737344,
+   "result": "applied",
+   "edit": "E018"
+  },
+  {
+   "region": "R074",
+   "spec": "rank=76",
+   "quick_increase": 0.006828127635835849,
+   "params_saved": 443828,
+   "macs_saved": 431918592,
+   "potential": 64061752.80378679,
+   "result": "skipped: R074 overlaps nodes already changed by E010 (one edit per region)"
+  },
+  {
+   "region": "R005",
+   "spec": "rank=153",
+   "quick_increase": 0.004926684313544509,
+   "params_saved": 295911,
+   "macs_saved": 288070272,
+   "potential": 58868029.40910004,
+   "result": "skipped: R005 overlaps nodes already changed by E013 (one edit per region)"
+  },
+  {
+   "region": "R073",
+   "spec": "rank=153",
+   "quick_increase": 0.006682894795698636,
+   "params_saved": 295911,
+   "macs_saved": 288070272,
+   "potential": 43626063.636966854,
+   "result": "skipped: R073 overlaps nodes already changed by E010 (one edit per region)"
+  },
+  {
+   "region": "R109",
+   "spec": "rank=28",
+   "quick_increase": 0.0003392762499947865,
+   "params_saved": 18916,
+   "macs_saved": 4773888,
+   "potential": 43061740.761592515,
+   "result": "skipped: R109 overlaps nodes already changed by E012 (one edit per region)"
+  },
+  {
+   "region": "R042",
+   "spec": "width=1152",
+   "quick_increase": 0.006887936584844055,
+   "params_saved": 295296,
+   "macs_saved": 286949376,
+   "potential": 42257967.91580213,
+   "increase": 0.003862498305589845,
+   "global_error_after": 0.010717826838629015,
+   "params_saved_verified": 295296,
+   "macs_saved_verified": 286949376,
+   "result": "applied",
+   "edit": "E019"
+  },
+  {
+   "region": "R061",
+   "spec": "rank=153",
+   "quick_increase": 0.0069197880928711965,
+   "params_saved": 295911,
+   "macs_saved": 288070272,
+   "potential": 42153836.566734314,
+   "result": "skipped: R061 overlaps nodes already changed by E014 (one edit per region)"
+  },
+  {
+   "region": "R077",
+   "spec": "rank=144",
+   "quick_increase": 0.005466942406198153,
+   "params_saved": 221040,
+   "macs_saved": 215212032,
+   "potential": 39705817.641277775,
+   "increase": 0.0014413755976202692,
+   "global_error_after": 0.012159202436249284,
+   "params_saved_verified": 221040,
+   "macs_saved_verified": 215212032,
+   "result": "applied",
+   "edit": "E020"
+  },
+  {
+   "region": "R114",
+   "spec": "rank=30",
+   "quick_increase": 0.0013553342073248753,
+   "params_saved": 56738,
+   "macs_saved": 55240704,
+   "potential": 38986234.0309399,
+   "increase": 5.203816212587947e-05,
+   "global_error_after": 0.012211240598375164,
+   "params_saved_verified": 56738,
+   "macs_saved_verified": 55240704,
+   "result": "applied",
+   "edit": "E021"
+  },
+  {
+   "region": "R014",
+   "spec": "width=1152",
+   "quick_increase": 0.008155204411865376,
+   "params_saved": 295296,
+   "macs_saved": 286949376,
+   "potential": 35770888.91651974,
+   "increase": 0.002708456742546628,
+   "global_error_after": 0.014919697340921792,
+   "params_saved_verified": 295296,
+   "macs_saved_verified": 286949376,
+   "result": "applied",
+   "edit": "E022"
+  },
+  {
+   "region": "R109",
+   "spec": "rank=14",
+   "quick_increase": 0.0007681364043408049,
+   "params_saved": 27890,
+   "macs_saved": 7031808,
+   "potential": 32126287.828210004,
+   "result": "skipped: R109 overlaps nodes already changed by E012 (one edit per region)"
+  },
+  {
+   "region": "R035",
+   "spec": "width=1152",
+   "quick_increase": 0.009644577456530452,
+   "params_saved": 295296,
+   "macs_saved": 286949376,
+   "potential": 30303622.84227149,
+   "increase": 0.0034029347517955787,
+   "global_error_after": 0.01832263209271737,
+   "params_saved_verified": 295296,
+   "macs_saved_verified": 286949376,
+   "result": "rejected",
+   "edit": null
+  },
+  {
+   "region": "R071",
+   "spec": "rank=96",
+   "quick_increase": 0.0025411158771587424,
+   "params_saved": 73632,
+   "macs_saved": 71737344,
+   "potential": 27879125.12161783,
+   "increase": 0.00013661035497600053,
+   "global_error_after": 0.015056307695897792,
+   "params_saved_verified": 73632,
+   "macs_saved_verified": 71737344,
+   "result": "applied",
+   "edit": "E023"
+  },
+  {
+   "region": "R064",
+   "spec": "rank=144",
+   "quick_increase": 0.008223554658843224,
+   "params_saved": 221040,
+   "macs_saved": 215212032,
+   "potential": 26555961.852807645,
+   "increase": 0.0024996882013584923,
+   "global_error_after": 0.017555995897256284,
+   "params_saved_verified": 221040,
+   "macs_saved_verified": 215212032,
+   "result": "rejected",
+   "edit": null
+  },
+  {
+   "region": "R016",
+   "spec": "rank=144",
+   "quick_increase": 0.008537712844027876,
+   "params_saved": 221040,
+   "macs_saved": 215212032,
+   "potential": 25590107.47304795,
+   "increase": 0.002089108619736983,
+   "global_error_after": 0.017145416315634775,
+   "params_saved_verified": 221040,
+   "macs_saved_verified": 215212032,
+   "result": "rejected",
+   "edit": null
+  },
+  {
+   "region": "R003",
+   "spec": "rank=96",
+   "quick_increase": 0.003207484227928732,
+   "params_saved": 73632,
+   "macs_saved": 71737344,
+   "potential": 22262237.67848806,
+   "increase": 0.0004030099972214922,
+   "global_error_after": 0.015459317693119284,
+   "params_saved_verified": 73632,
+   "macs_saved_verified": 71737344,
+   "result": "applied",
+   "edit": "E024"
+  },
+  {
+   "region": "R110",
+   "spec": "rank=28",
+   "quick_increase": 0.0008590713676783433,
+   "params_saved": 18916,
+   "macs_saved": 4773888,
+   "potential": 19723245.46169135,
+   "result": "skipped: R110 overlaps nodes already changed by E012 (one edit per region)"
+  },
+  {
+   "region": "R109",
+   "spec": "rank=7",
+   "quick_increase": 0.0018070781153961503,
+   "params_saved": 32377,
+   "macs_saved": 8160768,
+   "potential": 16977280.447305877,
+   "result": "skipped: R109 overlaps nodes already changed by E012 (one edit per region)"
+  },
+  {
+   "region": "R068",
+   "spec": "rank=28",
+   "quick_increase": 0.0010402441082233431,
+   "params_saved": 18916,
+   "macs_saved": 73654272,
+   "potential": 16589430.161120258,
+   "increase": 5.116717359379165e-05,
+   "global_error_after": 0.015510484866713076,
+   "params_saved_verified": 18916,
+   "macs_saved_verified": 73654272,
+   "result": "applied",
+   "edit": "E025"
+  },
+  {
+   "region": "R121",
+   "spec": "width=48",
+   "quick_increase": 0.001024993488178224,
+   "params_saved": 18448,
+   "macs_saved": 17915904,
+   "potential": 16398317.140372127,
+   "increase": 1.521175887849932e-05,
+   "global_error_after": 0.015525696625591575,
+   "params_saved_verified": 18448,
+   "macs_saved_verified": 17915904,
+   "result": "applied",
+   "edit": "E026"
+  },
+  {
+   "region": "R110",
+   "spec": "rank=14",
+   "quick_increase": 0.0017825428356074166,
+   "params_saved": 27890,
+   "macs_saved": 7031808,
+   "potential": 14815067.934962064,
+   "result": "skipped: R110 overlaps nodes already changed by E012 (one edit per region)"
+  },
+  {
+   "region": "R050",
+   "spec": "rank=28",
+   "quick_increase": 0.0015109244360176923,
+   "params_saved": 18916,
+   "macs_saved": 294617088,
+   "potential": 11742326.068851221,
+   "increase": 6.887402981975432e-05,
+   "global_error_after": 0.01559457065541133,
+   "params_saved_verified": 18916,
+   "macs_saved_verified": 294617088,
+   "result": "applied",
+   "edit": "E027"
+  },
+  {
+   "region": "R058",
+   "spec": "rank=96",
+   "quick_increase": 0.006669006805358306,
+   "params_saved": 73632,
+   "macs_saved": 71737344,
+   "potential": 10877814.444168285,
+   "increase": 0.0012324016430263884,
+   "global_error_after": 0.016826972298437718,
+   "params_saved_verified": 73632,
+   "macs_saved_verified": 71737344,
+   "result": "applied",
+   "edit": "E028"
+  },
+  {
+   "region": "R110",
+   "spec": "rank=7",
+   "quick_increase": 0.0033687756371395894,
+   "params_saved": 32377,
+   "macs_saved": 8160768,
+   "potential": 9333840.924545532,
+   "result": "skipped: R110 overlaps nodes already changed by E012 (one edit per region)"
+  },
+  {
+   "region": "R069",
+   "spec": "width=32",
+   "quick_increase": 0.0039417326316998555,
+   "params_saved": 36896,
+   "macs_saved": 143327232,
+   "potential": 9128758.223792361,
+   "result": "skipped: R069 overlaps nodes already changed by E025 (one edit per region)"
+  },
+  {
+   "region": "R047",
+   "spec": "rank=96",
+   "quick_increase": 0.008014073360225029,
+   "params_saved": 73632,
+   "macs_saved": 71737344,
+   "potential": 9074603.683144167,
+   "increase": 0.00243251330392771,
+   "global_error_after": 0.019259485602365428,
+   "params_saved_verified": 73632,
+   "macs_saved_verified": 71737344,
+   "result": "rejected",
+   "edit": null
+  },
+  {
+   "region": "R117",
+   "spec": "width=48",
+   "quick_increase": 0.0019517841433345242,
+   "params_saved": 18448,
+   "macs_saved": 17915904,
+   "potential": 8991199.225284308,
+   "increase": 0.00011930692383610442,
+   "global_error_after": 0.016946279222273822,
+   "params_saved_verified": 18448,
+   "macs_saved_verified": 17915904,
+   "result": "applied",
+   "edit": "E029"
+  },
+  {
+   "region": "R051",
+   "spec": "width=32",
+   "quick_increase": 0.004237828959335952,
+   "params_saved": 36896,
+   "macs_saved": 573308928,
+   "potential": 8505637.34667126,
+   "result": "skipped: R051 overlaps nodes already changed by E027 (one edit per region)"
+  },
+  {
+   "region": "R069",
+   "spec": "width=48",
+   "quick_increase": 0.002141057259681018,
+   "params_saved": 18448,
+   "macs_saved": 71663616,
+   "potential": 8231828.937126669,
+   "result": "skipped: R069 overlaps nodes already changed by E025 (one edit per region)"
+  },
+  {
+   "region": "R051",
+   "spec": "width=48",
+   "quick_increase": 0.002194206374499144,
+   "params_saved": 18448,
+   "macs_saved": 286654464,
+   "potential": 8041124.898376872,
+   "result": "skipped: R051 overlaps nodes already changed by E027 (one edit per region)"
+  },
+  {
+   "region": "R126",
+   "spec": "width=48",
+   "quick_increase": 0.00237060454880235,
+   "params_saved": 18448,
+   "macs_saved": 71663616,
+   "potential": 7466998.313810622,
+   "increase": 0.00016439458868692733,
+   "global_error_after": 0.01711067381096075,
+   "params_saved_verified": 18448,
+   "macs_saved_verified": 71663616,
+   "result": "rejected",
+   "edit": null
+  },
+  {
+   "region": "R065",
+   "spec": "rank=42",
+   "quick_increase": 0.005401438550160054,
+   "params_saved": 37398,
+   "macs_saved": 36391680,
+   "potential": 6797858.3526870385,
+   "increase": 0.0008688493410401003,
+   "global_error_after": 0.017815128563313923,
+   "params_saved_verified": 37398,
+   "macs_saved_verified": 36391680,
+   "result": "rejected",
+   "edit": null
+  },
+  {
+   "region": "R120",
+   "spec": "rank=28",
+   "quick_increase": 0.00268774778524477,
+   "params_saved": 18916,
+   "macs_saved": 18413568,
+   "potential": 6785405.803251006,
+   "result": "skipped: R120 overlaps nodes already changed by E026 (one edit per region)"
+  },
+  {
+   "region": "R069",
+   "spec": "width=16",
+   "quick_increase": 0.008510335986333327,
+   "params_saved": 55344,
+   "macs_saved": 214990848,
+   "potential": 6427623.7405653205,
+   "result": "skipped: R069 overlaps nodes already changed by E025 (one edit per region)"
+  },
+  {
+   "region": "R126",
+   "spec": "width=32",
+   "quick_increase": 0.005719793651198451,
+   "params_saved": 36896,
+   "macs_saved": 143327232,
+   "potential": 6339743.6767199,
+   "increase": 0.0011042304586838941,
+   "global_error_after": 0.018050509680957717,
+   "params_saved_verified": 36896,
+   "macs_saved_verified": 143327232,
+   "result": "rejected",
+   "edit": null
+  },
+  {
+   "region": "R051",
+   "spec": "width=16",
+   "quick_increase": 0.00891291245183856,
+   "params_saved": 55344,
+   "macs_saved": 859963392,
+   "potential": 6140523.420785063,
+   "result": "skipped: R051 overlaps nodes already changed by E027 (one edit per region)"
+  },
+  {
+   "region": "R115",
+   "spec": "rank=28",
+   "quick_increase": 0.0030364938649352713,
+   "params_saved": 18916,
+   "macs_saved": 18413568,
+   "potential": 6030937.988265562,
+   "result": "skipped: R115 overlaps nodes already changed by E029 (one edit per region)"
+  },
+  {
+   "region": "R116",
+   "spec": "rank=28",
+   "quick_increase": 0.0031893298273720574,
+   "params_saved": 18916,
+   "macs_saved": 18413568,
+   "potential": 5750715.493043928,
+   "result": "skipped: R116 overlaps nodes already changed by E029 (one edit per region)"
+  },
+  {
+   "region": "R067",
+   "spec": "rank=28",
+   "quick_increase": 0.003271659013463513,
+   "params_saved": 18916,
+   "macs_saved": 73654272,
+   "potential": 5610294.494332234,
+   "increase": 0.0003362009639021439,
+   "global_error_after": 0.017282480186175966,
+   "params_saved_verified": 18916,
+   "macs_saved_verified": 73654272,
+   "result": "rejected",
+   "edit": null
+  },
+  {
+   "region": "R126",
+   "spec": "width=16",
+   "quick_increase": 0.00997332263659604,
+   "params_saved": 55344,
+   "macs_saved": 214990848,
+   "potential": 5494115.695146816,
+   "increase": 0.002788093532843861,
+   "global_error_after": 0.019734372755117684,
+   "params_saved_verified": 55344,
+   "macs_saved_verified": 214990848,
+   "result": "rejected",
+   "edit": null
+  },
+  {
+   "region": "R119",
+   "spec": "rank=28",
+   "quick_increase": 0.0034919768718384586,
+   "params_saved": 18916,
+   "macs_saved": 18413568,
+   "potential": 5266180.901192258,
+   "result": "skipped: R119 overlaps nodes already changed by E026 (one edit per region)"
+  },
+  {
+   "region": "R125",
+   "spec": "rank=28",
+   "quick_increase": 0.003570964013522489,
+   "params_saved": 18916,
+   "macs_saved": 73654272,
+   "potential": 5152869.908372943,
+   "increase": 0.00039467990691498603,
+   "global_error_after": 0.01734095912918881,
+   "params_saved_verified": 18916,
+   "macs_saved_verified": 73654272,
+   "result": "rejected",
+   "edit": null
+  },
+  {
+   "region": "R120",
+   "spec": "rank=14",
+   "quick_increase": 0.005447014993734402,
+   "params_saved": 27890,
+   "macs_saved": 27122688,
+   "potential": 5027929.441601111,
+   "result": "skipped: R120 overlaps nodes already changed by E026 (one edit per region)"
+  },
+  {
+   "region": "R048",
+   "spec": "rank=28",
+   "quick_increase": 0.003774899889062104,
+   "params_saved": 18916,
+   "macs_saved": 294617088,
+   "potential": 4881674.505551808,
+   "increase": 0.000509569817402529,
+   "global_error_after": 0.01745584903967635,
+   "params_saved_verified": 18916,
+   "macs_saved_verified": 294617088,
+   "result": "rejected",
+   "edit": null
+  },
+  {
+   "region": "R131",
+   "spec": "width=32",
+   "quick_increase": 0.007469987066547515,
+   "params_saved": 36896,
+   "macs_saved": 573308928,
+   "potential": 4873984.549200472,
+   "increase": 0.002021893505666457,
+   "global_error_after": 0.01896817272794028,
+   "params_saved_verified": 36896,
+   "macs_saved_verified": 573308928,
+   "result": "rejected",
+   "edit": null
+  },
+  {
+   "region": "R131",
+   "spec": "width=48",
+   "quick_increase": 0.0037988477057393534,
+   "params_saved": 18448,
+   "macs_saved": 286654464,
+   "potential": 4731654.425189105,
+   "increase": 0.0005675689463502664,
+   "global_error_after": 0.01751384816862409,
+   "params_saved_verified": 18448,
+   "macs_saved_verified": 286654464,
+   "result": "rejected",
+   "edit": null
+  },
+  {
+   "region": "R116",
+   "spec": "rank=14",
+   "quick_increase": 0.005813395418504998,
+   "params_saved": 27890,
+   "macs_saved": 27122688,
+   "potential": 4716410.458993294,
+   "result": "skipped: R116 overlaps nodes already changed by E029 (one edit per region)"
+  },
+  {
+   "region": "R130",
+   "spec": "rank=28",
+   "quick_increase": 0.004095383822190762,
+   "params_saved": 18916,
+   "macs_saved": 294617088,
+   "potential": 4508765.062196948,
+   "increase": 0.0005071252331568105,
+   "global_error_after": 0.017453404455430633,
+   "params_saved_verified": 18916,
+   "macs_saved_verified": 294617088,
+   "result": "rejected",
+   "edit": null
+  },
+  {
+   "region": "R125",
+   "spec": "rank=14",
+   "quick_increase": 0.006589566462376212,
+   "params_saved": 27890,
+   "macs_saved": 108490752,
+   "potential": 4169178.997900732,
+   "increase": 0.0012724518928106526,
+   "global_error_after": 0.018218731115084475,
+   "params_saved_verified": 27890,
+   "macs_saved_verified": 108490752,
+   "result": "rejected",
+   "edit": null
+  },
+  {
+   "region": "R124",
+   "spec": "rank=28",
+   "quick_increase": 0.004568337072634709,
+   "params_saved": 18916,
+   "macs_saved": 73654272,
+   "potential": 4051978.189596369,
+   "increase": 0.0006353073569842563,
+   "global_error_after": 0.01758158657925808,
+   "params_saved_verified": 18916,
+   "macs_saved_verified": 73654272,
+   "result": "rejected",
+   "edit": null
+  },
+  {
+   "region": "R119",
+   "spec": "rank=14",
+   "quick_increase": 0.0068291402052639,
+   "params_saved": 27890,
+   "macs_saved": 27122688,
+   "potential": 4025030.404033771,
+   "result": "skipped: R119 overlaps nodes already changed by E026 (one edit per region)"
+  },
+  {
+   "region": "R120",
+   "spec": "rank=7",
+   "quick_increase": 0.008074693433925563,
+   "params_saved": 32377,
+   "macs_saved": 31477248,
+   "potential": 3960637.822286171,
+   "result": "skipped: R120 overlaps nodes already changed by E026 (one edit per region)"
+  },
+  {
+   "region": "R129",
+   "spec": "rank=28",
+   "quick_increase": 0.0056380329081733346,
+   "params_saved": 18916,
+   "macs_saved": 294617088,
+   "potential": 3296600.124592486,
+   "increase": 0.0009180175027575163,
+   "global_error_after": 0.01786429672503134,
+   "params_saved_verified": 18916,
+   "macs_saved_verified": 294617088,
+   "result": "rejected",
+   "edit": null
+  },
+  {
+   "region": "R116",
+   "spec": "rank=7",
+   "quick_increase": 0.00996751531413141,
+   "params_saved": 32377,
+   "macs_saved": 31477248,
+   "potential": 3215987.1616538363,
+   "result": "skipped: R116 overlaps nodes already changed by E029 (one edit per region)"
+  },
+  {
+   "region": "R067",
+   "spec": "rank=14",
+   "quick_increase": 0.00893775025982134,
+   "params_saved": 27890,
+   "macs_saved": 108490752,
+   "potential": 3085944.975044192,
+   "increase": 0.002529598623651194,
+   "global_error_after": 0.019475877845925017,
+   "params_saved_verified": 27890,
+   "macs_saved_verified": 108490752,
+   "result": "rejected",
+   "edit": null
+  },
+  {
+   "region": "R115",
+   "spec": "rank=14",
+   "quick_increase": 0.00909370653333783,
+   "params_saved": 27890,
+   "macs_saved": 27122688,
+   "potential": 3033596.939261272,
+   "result": "skipped: R115 overlaps nodes already changed by E029 (one edit per region)"
+  },
+  {
+   "region": "R135",
+   "spec": "width=48",
+   "quick_increase": 0.0017944646994340445,
+   "params_saved": 5648,
+   "macs_saved": 350355456,
+   "potential": 2981317.098010479,
+   "increase": -4.197571425159502e-05,
+   "global_error_after": 0.016904303508022227,
+   "params_saved_verified": 5648,
+   "macs_saved_verified": 350355456,
+   "result": "applied",
+   "edit": "E030"
+  },
+  {
+   "region": "R124",
+   "spec": "rank=14",
+   "quick_increase": 0.009819123483911639,
+   "params_saved": 27890,
+   "macs_saved": 108490752,
+   "potential": 2811740.3765802793,
+   "increase": 0.002922357317674859,
+   "global_error_after": 0.019826660825697087,
+   "params_saved_verified": 27890,
+   "macs_saved_verified": 108490752,
+   "result": "rejected",
+   "edit": null
+  },
+  {
+   "region": "R046",
+   "spec": "rank=27",
+   "quick_increase": 0.005273395773910403,
+   "params_saved": 14165,
+   "macs_saved": 221709312,
+   "potential": 2636135.6200069454,
+   "increase": 0.0008171737145188443,
+   "global_error_after": 0.017721477222541072,
+   "params_saved_verified": 14165,
+   "macs_saved_verified": 221709312,
+   "result": "rejected",
+   "edit": null
+  },
+  {
+   "region": "R046",
+   "spec": "rank=13",
+   "quick_increase": 0.00948828000345183,
+   "params_saved": 21123,
+   "macs_saved": 329702400,
+   "potential": 2203001.997479799,
+   "increase": 0.002519247424844915,
+   "global_error_after": 0.019423550932867142,
+   "params_saved_verified": 21123,
+   "macs_saved_verified": 329702400,
+   "result": "rejected",
+   "edit": null
+  },
+  {
+   "region": "R134",
+   "spec": "rank=15",
+   "quick_increase": 0.0057148358616899726,
+   "params_saved": 9297,
+   "macs_saved": 579280896,
+   "potential": 1598841.346709656,
+   "result": "skipped: R134 overlaps nodes already changed by E030 (one edit per region)"
+  },
+  {
+   "region": "R113",
+   "spec": "rank=16",
+   "quick_increase": 0.0032913375933234313,
+   "params_saved": 2032,
+   "macs_saved": 1990656,
+   "potential": 599173.613385003,
+   "increase": 0.0007320389565341548,
+   "global_error_after": 0.017636342464556382,
+   "params_saved_verified": 2032,
+   "macs_saved_verified": 1990656,
+   "result": "rejected",
+   "edit": null
+  },
+  {
+   "region": "R136",
+   "spec": "rank=14",
+   "quick_increase": 0.009545424385724477,
+   "params_saved": 4722,
+   "macs_saved": 902264832,
+   "potential": 489558.55244572804,
+   "increase": 0.002603046744468398,
+   "global_error_after": 0.019507350252490625,
+   "params_saved_verified": 4722,
+   "macs_saved_verified": 902264832,
+   "result": "rejected",
+   "edit": null
+  },
+  {
+   "region": "R113",
+   "spec": "rank=8",
+   "quick_increase": 0.006395436896670315,
+   "params_saved": 3064,
+   "macs_saved": 2985984,
+   "potential": 471715.7673521029,
+   "increase": 0.0016058886632172031,
+   "global_error_after": 0.01851019217123943,
+   "params_saved_verified": 3064,
+   "macs_saved_verified": 2985984,
+   "result": "rejected",
+   "edit": null
+  },
+  {
+   "region": "R113",
+   "spec": "rank=4",
+   "quick_increase": 0.0086922031179722,
+   "params_saved": 3580,
+   "macs_saved": 3483648,
+   "potential": 407178.9461599333,
+   "increase": 0.002486005038830657,
+   "global_error_after": 0.019390308546852884,
+   "params_saved_verified": 3580,
+   "macs_saved_verified": 3483648,
+   "result": "rejected",
+   "edit": null
+  },
+  {
+   "region": "R123",
+   "spec": "rank=16",
+   "quick_increase": 0.0076875275765274954,
+   "params_saved": 2032,
+   "macs_saved": 7962624,
+   "potential": 260930.05514672998,
+   "increase": 0.0018501344736134503,
+   "global_error_after": 0.018754437981635678,
+   "params_saved_verified": 2032,
+   "macs_saved_verified": 7962624,
+   "result": "rejected",
+   "edit": null
+  },
+  {
+   "region": "R128",
+   "spec": "rank=16",
+   "quick_increase": 0.0081207329837863,
+   "params_saved": 2032,
+   "macs_saved": 31850496,
+   "potential": 247179.905247829,
+   "increase": 0.0018854721187692366,
+   "global_error_after": 0.018789775626791464,
+   "params_saved_verified": 2032,
+   "macs_saved_verified": 31850496,
+   "result": "rejected",
+   "edit": null
+  }
+ ],
+ "greedy_seconds": 1853,
+ "checkpoints": [
+  {
+   "max_global_error": 0.0061,
+   "edits": 16,
+   "global_error": 0.0046669835877710215,
+   "params_saved": 0.15110816329878765,
+   "macs_saved": 0.08539930635449247,
+   "absrel": 0.10702752947681997,
+   "delta1": 0.8820577837565654
+  },
+  {
+   "max_global_error": 0.0109,
+   "edits": 19,
+   "global_error": 0.010717826838629015,
+   "params_saved": 0.17686991587862225,
+   "macs_saved": 0.1025525615996363,
+   "absrel": 0.10705244976924647,
+   "delta1": 0.881517943030251
+  },
+  {
+   "max_global_error": 0.0161,
+   "edits": 27,
+   "global_error": 0.01559457065541133,
+   "params_saved": 0.2069908400925109,
+   "macs_saved": 0.13143367198540906,
+   "absrel": 0.10733104044349369,
+   "delta1": 0.8807077749370841
+  }
+ ]
+}
