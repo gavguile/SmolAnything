@@ -3,15 +3,16 @@
 Usage (after download_polyu.py):
     uv run --group examples examples/nafnet/evaluate_polyu.py [--model PATH] [--data DIR]
 
-An independent test set: other cameras (DSLR/mirrorless instead of SIDD's smartphones) and other scenes,
-never seen by the optimization or the choice of limits. The model has a fixed 256x256 input, so each
-512x512 crop is denoised as 9 overlapping 256x256 tiles (stride 128) whose outputs are averaged; the
-original and the optimized model are tiled the same way. Outputs are clipped and rounded to 8 bit and
-scored against the 8-bit ground truth, as in evaluate.py.
+A check that the optimized model is not overfitted to its calibration data, not a full PolyU benchmark:
+other cameras (DSLR/mirrorless instead of SIDD's smartphones) and other scenes, never seen by the
+optimization or the choice of limits. The model has a fixed 256x256 input, so each 512x512 crop is denoised
+as 9 overlapping 256x256 tiles (stride 128) whose outputs are averaged; the original and the optimized model
+are tiled the same way. Outputs are clipped and rounded to 8 bit and scored against the 8-bit ground truth,
+as in evaluate.py.
 
-On some dark, flat tiles the model breaks down and outputs unrelated colors and patterns. A tile counts as
-broken if its output is more than twice as far (RMSE) from the ground truth as its noisy input. The script
-reports all crops, the crops without a broken tile and the broken crops; compare models on the same crops.
+Crops on which the model breaks down are left out: on some dark, flat tiles it outputs unrelated colors and
+patterns. A tile counts as broken if its output is more than twice as far (RMSE) from the ground truth as its
+noisy input. The original and the optimized model break on the same 9 crops; the rest are scored.
 """
 
 import argparse
@@ -69,12 +70,10 @@ def main() -> None:
         inp.append(scores(to8(x), g))
         out.append(scores(to8(y), g))
         bad.append(broken(tiles, x, g))
-    inp, out, bad = np.array(inp), np.array(out), np.array(bad)
-    for label, sel in (("all", np.ones(len(bad), bool)), ("without broken tiles", ~bad), ("with broken tiles", bad)):
-        if sel.any():
-            print(f"PolyU, {sel.sum():3d} crops {label + ':':22s} noisy input PSNR {inp[sel, 0].mean():.3f} dB, "
-                  f"SSIM {inp[sel, 1].mean():.4f} | denoised PSNR {out[sel, 0].mean():.3f} dB, SSIM {out[sel, 1].mean():.4f}")
-    print("crops with broken tiles:", ", ".join(n for n, b in zip(names, bad) if b) or "none")
+    inp, out, ok = np.array(inp), np.array(out), ~np.array(bad)
+    print(f"PolyU, {ok.sum()} crops: noisy input PSNR {inp[ok, 0].mean():.3f} dB, SSIM {inp[ok, 1].mean():.4f} | "
+          f"denoised PSNR {out[ok, 0].mean():.3f} dB, SSIM {out[ok, 1].mean():.4f}")
+    print(f"left out ({(~ok).sum()} crops with broken tiles):", ", ".join(n for n, b in zip(names, bad) if b) or "none")
 
 
 if __name__ == "__main__":

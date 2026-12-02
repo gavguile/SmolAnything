@@ -775,7 +775,7 @@ SIDD test split (640 crops, scenes 21-40): PSNR 39.961 dB, SSIM 0.9178
 <!-- Written by the LLM. One line per experiment, newest last:
 - <date> <session/LLM model> · <command> · <result> · <decision and one-line reason>
 -->
-- 2026-11-29 session 1, Claude Opus 5.5 · start: 0 edits, 116M params, 63.2G MACs. Limits set in study.json to finding 0.2% / combined 0.45% (calibrate_limits.py on calibration scenes: global error 0.45% ≈ 0.1 dB PSNR, 1% ≈ 0.44 dB, 3% ≈ 2.5 dB, so the DA3 defaults are far too loose for a residual denoiser)
+- 2026-11-29 session 1, Claude Opus 5.5, medium effort · start: 0 edits, 116M params, 63.2G MACs. Limits set in study.json to finding 0.2% / combined 0.45% (calibrate_limits.py on calibration scenes: global error 0.45% ≈ 0.1 dB PSNR, 1% ≈ 0.44 dB, 3% ≈ 2.5 dB, so the DA3 defaults are far too loose for a residual denoiser)
 - 2026-11-29 Claude Opus 5.5 · `smol fit R152 rank=8,16,32,64,128` (quick) · rank=64 → 7e-6% · suspicious: 64 pooled data points, exact fit
 - 2026-11-29 Claude Opus 5.5 · `smol fit R152 rank=32,64,128,256 --full` · 0.086 / 0.069 / 0.047 / 0.022% · F002 rejected, poor savings per error
 - 2026-11-29 Claude Opus 5.5 · `smol fit R202/R186/R210/R194/R170 remove` (quick) · 0.077 / 0.177 / 0.232 / 0.314 / 0.317% · R202 and R186 candidates, the rest over the per-finding limit

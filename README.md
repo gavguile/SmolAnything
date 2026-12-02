@@ -53,7 +53,7 @@ Notes: the parameter reduction is 23.5% from 17 edits plus 4.6% from dropping th
 
 ### What the LLM adds: a greedy baseline on DA3
 
-[`greedy_baseline.py`](examples/depth_anything_v3/greedy_baseline.py) makes the same DA3 study without an LLM: same tool, data, limits and verification, but a fixed rule decides. It screens every region with a fixed ladder of sizes (354 candidates: `remove`, `width` 1/8 to 3/4, `rank` 1/8 to 1/2 of the break-even rank), sorts them by parameters saved per error increase, and applies them in that order exactly as `smol apply` would. At the same output error, the LLM's edits remove 35-56% more parameters and 40-52% more MACs:
+[`greedy_baseline.py`](examples/depth_anything_v3/greedy_baseline.py) makes the same DA3 study without an LLM: same tool, data, limits and verification, but a fixed rule decides instead of Claude Opus 5.5 (medium effort). It screens every region with a fixed ladder of sizes (354 candidates: `remove`, `width` 1/8 to 3/4, `rank` 1/8 to 1/2 of the break-even rank), sorts them by parameters saved per error increase, and applies them in that order exactly as `smol apply` would. At the same output error, the LLM's edits remove 35-56% more parameters and 40-52% more MACs:
 
 | Global error (search split) | Parameters, LLM | Parameters, greedy | MACs, LLM | MACs, greedy | AbsRel, LLM | AbsRel, greedy |
 |---|---|---|---|---|---|---|
@@ -81,8 +81,8 @@ A second run used the plugin on [NAFNet](https://github.com/megvii-research/NAFN
 | MACs (256×256 input) | 63.2G | 61.6G (−2.6%) |
 | SIDD test PSNR ↑ | 40.016 dB | 39.961 dB (−0.055 dB) |
 | SIDD test SSIM ↑ | 0.9182 | 0.9178 |
-| PolyU PSNR ↑ (91 of 100 crops, see below) | 36.789 dB | 36.783 dB (−0.006 dB) |
-| PolyU SSIM ↑ (91 of 100 crops) | 0.9546 | 0.9546 |
+| PolyU PSNR ↑ (91 crops, see below) | 36.789 dB | 36.783 dB (−0.006 dB) |
+| PolyU SSIM ↑ (91 crops) | 0.9546 | 0.9546 |
 | Latency, RTX 3070 Ti | 32.7 ms | 32.1 ms (−1.8%) |
 | Latency, CPU | 564 ms | 563 ms (−0.2%) |
 | ONNX file | 465.7 MB | **390.2 MB (−16.2%)** |
@@ -99,7 +99,7 @@ What the LLM found (12 edits; details and reasoning for all findings in the [stu
 
 Notes: denoisers need much tighter limits than the defaults, because the output is the input plus a small predicted residual. Before optimizing, the LLM related global error to PSNR on calibration scenes (0.45% ≈ 0.1 dB) and set the limits in `study.json` to 0.2% per finding and 0.45% combined. That prediction held: 0.32% held-out error, −0.055 dB on the test scenes. The test set was evaluated only once, at the end. The saved parameters are in the low-resolution middle stack, so compute and latency barely change.
 
-[PolyU](https://github.com/csjunxu/PolyU-Real-World-Noisy-Images-Dataset) is an independent test set: 100 crops of 512×512 from five DSLR and mirrorless cameras instead of SIDD's smartphones. Because of the fixed 256×256 input, each crop is denoised as 9 overlapping tiles. On 91 crops the original model improves on the noisy input by 1.0 dB (35.773 → 36.789 dB), and the optimized model stays within 0.006 dB of it. On the other 9 crops the original ONNX model breaks down on dark, flat tiles and outputs unrelated colors and patterns (9.6 dB). The optimized model breaks on exactly the same 9 crops. Over all 100 crops: 34.338 dB original, 34.336 dB optimized, 35.969 dB for the noisy input. Whether the PyTorch NAFNet fails on these tiles as well has not been checked.
+[PolyU](https://github.com/csjunxu/PolyU-Real-World-Noisy-Images-Dataset) checks that the optimized model is not overfitted to its calibration data: other scenes and other cameras (five DSLR and mirrorless models instead of SIDD's smartphones). It is not a full PolyU benchmark of NAFNet. Because of the fixed 256×256 input, each 512×512 crop is denoised as 9 overlapping tiles, and 9 of the 100 crops are left out because the original model already fails on them (dark, flat tiles; the optimized model fails on the same ones). On the remaining 91 crops the optimized model stays within 0.006 dB of the original, which improves on the noisy input by 1.0 dB.
 
 ## Model downloads
 
@@ -114,10 +114,10 @@ Each optimized model is published under the license of its original (Apache-2.0 
 
 1. **Load and analyze** (`smol analyze`): fix the input shapes from the calibration data, constant-fold, and split the graph into small **regions** found from structure alone: linear ops, linear pairs (linear → elementwise → linear, e.g. a transformer MLP or conv → ReLU → conv) and residual branches. For each region the report lists signals: weight and output ranks, channel importance, input coverage, branch ablation error.
 2. **Decide** (the LLM, `optimize` skill): read the report and `context.md` (what the model does, which outputs matter), form hypotheses, and screen candidates: remove a branch, reduce a pair's hidden width, or make a linear op low-rank.
-3. **Fit and verify** (`smol fit`, `smol apply`): the replacement's weights are fitted in closed form (ridge least squares) to reproduce the region's original outputs, using inputs from the already-modified model so that every edit also compensates earlier ones. An edit is accepted only if the error of the whole model stays within the limits.
+3. **Fit and verify** (`smol fit`, `smol apply`): the replacement's weights are fitted in closed form (ridge least squares) to reproduce the region's original outputs, using inputs from the already-modified model so that every edit also compensates earlier ones. An edit is accepted only if the error of the whole model (relative L2 against the original outputs) stays within the limits: by default 1% per edit and 3% for all edits combined.
 4. **Finalize** (`smol finalize`): refit all edits upstream-first, check the combined result on held-out data, run the user's own evaluation command (e.g. accuracy against ground truth), and write `optimized.onnx`.
 
-Everything is recorded in `report.md` (findings with evidence and reasoning, experiment log) and `edits.json` (a replayable edit log), both versioned with git. See the [design document](design_doc/design.md) for details.
+Everything is recorded in `report.md` (findings with evidence and reasoning, experiment log) and `edits.json` (a replayable edit log), both versioned with git. The [`optimize` skill](skills/optimize/SKILL.md) describes how the LLM works through a study.
 
 ## Limitations
 
@@ -148,7 +148,7 @@ In Claude Code, with the plugin enabled:
 2. Ask to optimize it (the `optimize` skill). Claude reads the report, screens candidates, applies verified simplifications, and records every finding with its reasoning in `report.md`.
 3. The result: `report.md` (findings, evidence, combined result), `edits.json` (replayable edit log) and `optimized.onnx`.
 
-**Time and cost:** a study takes about 1.5 hours on a desktop GPU (RTX 3070 Ti). The whole NAFNet session, including data preparation, took 95 minutes and 61 Claude Opus requests: about 5.0M input tokens (98% of them read from the prompt cache) and 33k output tokens. The DA3 study took about 90 minutes. The first `smol` call sets up a 2.9 GB Python environment (2.2 GB of it CUDA libraries).
+**Time and cost:** a study takes about 1.5 hours on a desktop GPU (RTX 3070 Ti). All example studies ran with Claude Opus 5.5 at medium effort. The whole NAFNet session, including data preparation, took 95 minutes and 61 requests: about 5.0M input tokens (98% of them read from the prompt cache) and 33k output tokens. The DA3 study took about 90 minutes. The first `smol` call sets up a 2.9 GB Python environment (2.2 GB of it CUDA libraries).
 
 The skills drive the command-line tool `smol`, which can also be used directly:
 
@@ -179,7 +179,7 @@ uv run --group examples examples/depth_anything_v3/download_diode.py   # DIODE v
 uv run --group examples examples/depth_anything_v3/evaluate_diode.py --model examples/depth_anything_v3/study/optimized.onnx   # independent test set
 ```
 
-`calibrate_limits.py` reproduces the sweep of 79 single edits that calibrated the default acceptance limits (design §6).
+`calibrate_limits.py` reproduces the sweep of 79 single edits behind the default limits (results in `study/calibration.json`): every edit with up to 1% global error changed NYUv2 AbsRel by at most 0.001, and up to 3% global error the change stayed below 0.005.
 
 The greedy baseline (about 50 minutes on an RTX 3070 Ti):
 
@@ -211,7 +211,6 @@ uv run --group examples examples/nafnet/evaluate_polyu.py --model examples/nafne
 - `.claude-plugin/`, `skills/`, `bin/smol` (`bin/smol.cmd` on Windows), `src/smolanything/`: the plugin (manifests, LLM skills, command-line tool, Python package).
 - `examples/`: model-specific examples (download scripts, evaluation, studies).
 - `tests/`: unit tests on small ONNX models generated in code.
-- `design_doc/`: [design document](design_doc/design.md) and [implementation plan](design_doc/implementation_plan.md).
 
 ## Development
 

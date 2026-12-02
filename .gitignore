@@ -34,3 +34,6 @@ wandb/
 # Claude local settings
 .claude/settings.local.json
 hf_export/
+
+# Local design notes (not published)
+design_doc/

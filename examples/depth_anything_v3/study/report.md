@@ -681,7 +681,7 @@ delta1  0.88216
 - <date> <session/LLM model> · <command> · <result> · <decision and one-line reason>
 -->
 
-- 2026-11-29 · session 1 · Claude Opus 5.5 · start: 0 edits, limits 1% per finding / 3% combined (calibrated on NYUv2, see `calibration.json`)
+- 2026-11-29 · session 1 · Claude Opus 5.5, medium effort · start: 0 edits, limits 1% per finding / 3% combined (calibrated on NYUv2, see `calibration.json`)
 - Observed: `cam_dec` (camera decoder, 1.19M parameters) only serves non-evaluated outputs → not edited; exported model drops those outputs (`prune_unevaluated_outputs`).
 - Screen R108 width=16..96 · 0.205% … 0.037% · candidate (F001)
 - Screen R100 rank=16,32,64 · 0.21/0.12/0.065% · candidate (F004)

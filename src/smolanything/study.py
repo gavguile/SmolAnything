@@ -14,8 +14,9 @@ EDITS = "edits.json"
 CACHE = ".smol"
 
 KNOWN_KEYS = {"model", "calibration", "outputs", "evaluate", "prune_unevaluated_outputs", "limits"}
-# Default acceptance limits (global error, design §6), calibrated on the DA3 example. Studies can override them
-# with "limits": {"finding": …, "combined": …} in study.json, e.g. after calibrating against their own task metric.
+# Default acceptance limits (global error), calibrated on the DA3 example
+# (examples/depth_anything_v3/calibrate_limits.py). Studies can override them with
+# "limits": {"finding": …, "combined": …} in study.json, e.g. after calibrating against their own task metric.
 DEFAULT_FINDING_LIMIT = 0.01
 DEFAULT_COMBINED_LIMIT = 0.03
 

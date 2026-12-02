@@ -5,7 +5,7 @@ Usage (after `smol analyze` on the example study):
 
 Applies a sweep of single edits to the base model, one at a time. For each it records the global error
 (relative L2 against the original model on the search split) and the NYUv2 test AbsRel change. The result
-is used to set the per-finding and combined limits in the design (§6).
+set the default per-finding (1%) and combined (3%) limits in src/smolanything/study.py.
 """
 
 import argparse
