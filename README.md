@@ -53,21 +53,22 @@ A second run used the plugin on [NAFNet](https://github.com/megvii-research/NAFN
 
 *Columns: noisy SIDD test crop, original output, optimized output, clean ground truth, absolute difference between the two outputs in 8-bit levels (mean 0.85). PSNR per crop in brackets. Chosen by rule: of the 10% most detailed test crops, the one with the median PSNR change (−0.03 dB).*
 
-What the LLM found (12 edits):
+What the LLM found (12 edits; details and reasoning for all findings in the [study report](examples/nafnet/study/report.md)):
 
 - **The redundancy sits in the 16×16 middle stack**, which holds about 80% of the parameters. The first branch of middle blocks 4 and 6 can be removed outright (8.4M parameters).
 - **The channel attention degenerates into a constant deep in the network.** In the late middle blocks the attention convs (1M parameters each) barely depend on the image and work at rank 4-16. In the early middle blocks they still work at rank 32-64. Together that saves another 10M parameters.
 - **Everything that processes full-resolution pixels is close to full rank.** NAFNet's SimpleGate multiplies two activations, which amplifies approximation errors. Low-rank 1×1 convs and removing encoder/decoder blocks were too expensive.
 
-Notes: denoisers need much tighter limits than the defaults, because the output is the input plus a small predicted residual. Before optimizing, the LLM related global error to PSNR on calibration scenes (0.45% ≈ 0.1 dB) and set the limits in `study.json` to 0.2% per finding and 0.45% combined. That prediction held: 0.32% held-out error, −0.055 dB on the test scenes. The test set was evaluated only once, at the end. The saved parameters are in the low-resolution middle stack, so compute and latency barely change. This study ran outside this repository; only the figure is in `examples/nafnet/`.
+Notes: denoisers need much tighter limits than the defaults, because the output is the input plus a small predicted residual. Before optimizing, the LLM related global error to PSNR on calibration scenes (0.45% ≈ 0.1 dB) and set the limits in `study.json` to 0.2% per finding and 0.45% combined. That prediction held: 0.32% held-out error, −0.055 dB on the test scenes. The test set was evaluated only once, at the end. The saved parameters are in the low-resolution middle stack, so compute and latency barely change.
 
 ## Model downloads
 
 | Model | Format | Download |
 |---|---|---|
-| Depth Anything 3 Small, smol (18.5M parameters, depth output only, fixed 378×504 input) | ONNX, fp32 | [GavGuile/smolanything-depth-anything-3-small](https://huggingface.co/GavGuile/smolanything-depth-anything-3-small) (private for now, public release coming soon) |
+| Depth Anything 3 Small, smol (18.5M parameters, depth output only, fixed 378×504 input) | ONNX, fp32 | [GavGuile/smolanything-depth-anything-3-small](https://huggingface.co/GavGuile/smolanything-depth-anything-3-small) |
+| NAFNet SIDD denoising, smol (97.5M parameters, fixed 256×256 input) | ONNX, fp32 | [GavGuile/smolanything-nafnet-denoise](https://huggingface.co/GavGuile/smolanything-nafnet-denoise) |
 
-The original model is Apache-2.0 licensed; the optimized version is published under the same license, with credit to the Depth Anything authors. The model card describes the required preprocessing and the differences to the original.
+Each optimized model is published under the license of its original (Apache-2.0 for Depth Anything 3 Small, MIT for NAFNet), with credit to the original authors. The model cards describe the required preprocessing and the differences to the original.
 
 ## How it works
 
@@ -125,6 +126,20 @@ uv run --group examples examples/depth_anything_v3/make_figure.py      # the com
 ```
 
 `calibrate_limits.py` reproduces the sweep of 79 single edits that calibrated the default acceptance limits (design §6).
+
+## Reproduce the NAFNet example
+
+```sh
+uv sync
+uv run --group examples examples/nafnet/download_model.py   # Qualcomm AI Hub ONNX export (v0.68.0) -> examples/nafnet/models/
+uv run --group examples examples/nafnet/download_sidd.py    # SIDD validation crops (~315 MB) -> examples/nafnet/data/
+uv run --group examples examples/nafnet/evaluate.py         # original model: PSNR 40.016 dB
+bin/smol analyze examples/nafnet/study                       # rebuild the cache for the committed study
+bin/smol finalize examples/nafnet/study                      # replay edits.json, write optimized.onnx
+uv run --group examples examples/nafnet/make_figure.py      # the comparison figure above
+```
+
+`calibrate_limits.py` relates global error to PSNR loss on the calibration scenes (how the study's limits were chosen); `benchmark.py` measures latency.
 
 ## Layout
 

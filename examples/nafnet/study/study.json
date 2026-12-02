@@ -1,0 +1,12 @@
+{
+  "model": "../models/nafnet_denoise-onnx-float/nafnet_denoise_onnx/nafnet_denoise.onnx",
+  "calibration": "../data/calibration",
+  "outputs": [
+    "denoised_image"
+  ],
+  "evaluate": "uv run --group examples ../evaluate.py --model {model}",
+  "limits": {
+    "finding": 0.002,
+    "combined": 0.0045
+  }
+}
