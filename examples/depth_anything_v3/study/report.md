@@ -3,8 +3,8 @@
 ## 1. Overview
 
 <!-- smol:begin 1 -->
-- **Model:** `examples/depth_anything_v3/models/onnx/model.onnx` (sha256 `239d05034e06`)
-- **Calibration:** `examples/depth_anything_v3/data/calibration`, 795 samples → search 636 / held-out 159 / quick 64 (sha256 `58a3cef21ef1`)
+- **Model:** `../models/onnx/model.onnx` (sha256 `239d05034e06`)
+- **Calibration:** `../data/calibration`, 795 samples → search 636 / held-out 159 / quick 64 (sha256 `58a3cef21ef1`)
 - **Evaluated outputs:** `predicted_depth`
 - **Base model:** onnxsim (constant folding), 24 scale/BatchNorm ops folded, 2607 → 1025 nodes, max output difference 3.174e-06
 - **Execution:** GPU (CUDA) · **Tool:** smol 0.2.0 (commit cfc6bbb)

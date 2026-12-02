@@ -27,6 +27,8 @@ def test_end_to_end(tmp_path, capsys):
     assert main(["analyze", str(s)]) == 0
     rep = (s / "report.md").read_text(encoding="utf-8")
     assert "## 3. Per-region analysis" in rep and "Ablation error" in rep
+    # Paths are shown relative to the study (the report is shared), never absolute.
+    assert "**Model:** `../m/model.onnx`" in rep and str(tmp_path) not in rep
     regions = json.loads((s / ".smol" / "regions.json").read_text(encoding="utf-8"))
     pair = next(r["id"] for r in regions if r["level"] == "pair")
     branch = next(r["id"] for r in regions if r["level"] == "branch" and pair in r["children"])

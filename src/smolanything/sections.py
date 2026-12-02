@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import subprocess
 from pathlib import Path
 
@@ -22,6 +23,15 @@ def tool_version() -> str:
         except Exception:  # noqa: BLE001
             commit = ""
     return f"smol {__version__}" + (f" (commit {commit})" if commit else "")
+
+
+def _study_relative(path: Path, root: Path) -> str:
+    """A path relative to the study, as in study.json: the report is versioned and shared, so it must not
+    contain the user's absolute paths. Only a path on another Windows drive stays absolute."""
+    try:
+        return Path(os.path.relpath(path, root)).as_posix()
+    except ValueError:
+        return str(path)
 
 
 def overview(ws, notes: dict, cur: Graph, err_search: float, err_heldout: float | None = None) -> str:
@@ -46,8 +56,8 @@ def overview(ws, notes: dict, cur: Graph, err_search: float, err_heldout: float 
     if err_heldout is not None:
         rows.append(["Global error, held-out split", "0", pct(err_heldout), ""])
     lines = [
-        f"- **Model:** `{s.model_path}` (sha256 `{mh[:12]}`)",
-        f"- **Calibration:** `{s.calibration_dir}`, {ws.calib.n} samples → search {len(sp.search)} / "
+        f"- **Model:** `{_study_relative(s.model_path, s.root)}` (sha256 `{mh[:12]}`)",
+        f"- **Calibration:** `{_study_relative(s.calibration_dir, s.root)}`, {ws.calib.n} samples → search {len(sp.search)} / "
         f"held-out {len(sp.heldout)} / quick {len(sp.quick)} (sha256 `{ch[:12]}`)",
         f"- **Evaluated outputs:** {', '.join(f'`{o}`' for o in ws.output_names())}",
         f"- **Base model:** {notes.get('simplification')}, {notes.get('folded_ops', 0)} scale/BatchNorm ops folded, "
