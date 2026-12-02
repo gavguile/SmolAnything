@@ -7,7 +7,7 @@
 - **Calibration:** `../data/calibration`, 795 samples → search 636 / held-out 159 / quick 64 (sha256 `58a3cef21ef1`)
 - **Evaluated outputs:** `predicted_depth`
 - **Base model:** onnxsim (constant folding), 24 scale/BatchNorm ops folded, 2607 → 1025 nodes, max output difference 3.174e-06
-- **Execution:** GPU (CUDA) · **Tool:** smol 0.2.0 (commit cfc6bbb)
+- **Execution:** GPU (CUDA) · **Tool:** smol 0.2.0 (commit 2c6ba08)
 - **Limits:** error increase per finding ≤ 1% (search split); combined ≤ 3% (held-out split) (defaults, calibrated on the DA3 example; set `limits` in study.json to override). Global error = mean relative L2 error of the evaluated outputs against the original model, max over outputs.
 - **Applied edits:** 17
 - **Not evaluated:** outputs `confidence`, `extrinsics`, `intrinsics`. 1.19M parameters (4.61%) only serve these outputs; regions there are marked `not evaluated` and cannot be edited. `prune_unevaluated_outputs: true` in study.json makes `smol finalize` export only the evaluated outputs (enabled).

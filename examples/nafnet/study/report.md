@@ -7,7 +7,7 @@
 - **Calibration:** `../data/calibration`, 640 samples → search 512 / held-out 128 / quick 64 (sha256 `cc6a996f0b79`)
 - **Evaluated outputs:** `denoised_image`
 - **Base model:** onnxsim (constant folding), 0 scale/BatchNorm ops folded, 739 → 739 nodes, max output difference 0
-- **Execution:** GPU (CUDA) · **Tool:** smol 0.3.0 (commit bfe7dc9)
+- **Execution:** GPU (CUDA) · **Tool:** smol 0.3.0 (commit 7b32391)
 - **Limits:** error increase per finding ≤ 0.2% (search split); combined ≤ 0.45% (held-out split) (from study.json). Global error = mean relative L2 error of the evaluated outputs against the original model, max over outputs.
 - **Applied edits:** 12
 
