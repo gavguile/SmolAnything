@@ -306,6 +306,8 @@ The first example, used to develop and demonstrate the tool. It lives entirely i
 
 `models/` and `data/` are gitignored.
 
+A second example, NAFNet SIDD denoising (`examples/nafnet/`), follows the same layout. `examples/depth_anything_v3/greedy_baseline.py` makes the same kind of study without an LLM, to measure what the LLM adds.
+
 ## 8. Repository Layout
 
 ```
@@ -342,8 +344,8 @@ Python 3.13, managed with **uv** (always: `uv sync` to set up, `uv run` to run, 
 
 ## 12. Later (out of scope for v1)
 
-- **Image restoration networks** (e.g. NAFNet) as a second example.
 - Attention-head reduction (needs reliable detection of attention patterns).
+- Width reduction through gated units (split → multiply, e.g. NAFNet's SimpleGate): pair detection stops at the split, so such blocks only get `rank` and `remove`.
 - Region patterns for 1-D/3-D convolutions and `ConvTranspose` (v1 covers 2-D `Conv`, `MatMul` and `Gemm`; other ops are left unchanged).
 - Execution providers other than CUDA and CPU (e.g. DirectML, CoreML, ROCm).
 - A generic `smol calibrate` that derives the limits from the evaluation command (v1: per-study `limits`, DA3 calibration script as the reference procedure).
@@ -351,7 +353,6 @@ Python 3.13, managed with **uv** (always: `uv sync` to set up, `uv run` to run, 
 - Diverse (outdoor) calibration data for the DA3 example.
 - Weighting the local error by how sensitive the rest of the network is to it.
 - More replacement types: op substitution, nonlinear fits.
-- A classical rule-based baseline to measure what the LLM adds.
 - Synthetic test models with redundancy planted on purpose.
 - Mapping ONNX node names back to the layers in the original framework's code.
 - Reporting several error levels per finding.

@@ -1,5 +1,7 @@
 <p align="center"><img src="assets/banner.svg" alt="SmolAnything: make any ONNX model smol. An LLM decides what to cut." width="100%"></p>
 
+<p align="center"><a href="https://github.com/gavguile/SmolAnything/actions/workflows/ci.yml"><img src="https://github.com/gavguile/SmolAnything/actions/workflows/ci.yml/badge.svg" alt="CI"></a> <img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"> <img src="https://img.shields.io/badge/Claude%20Code-plugin-d97757" alt="Claude Code plugin"></p>
+
 **Make any ONNX model smol, with an LLM deciding what to cut.**
 
 SmolAnything finds the parts of a trained ONNX model that can be approximated, simplified or removed, and optimizes them, with an LLM making the decisions. Its command-line tool is `smol`.
@@ -32,6 +34,16 @@ What the LLM found (details and reasoning for all 32 findings in the [study repo
 - **The last backbone blocks matter little for depth.** Block 11's MLP works with 256 of its 1536 hidden units, block 10's with 512; the late attention projections are low-rank.
 - **The early and middle backbone is not redundant.** Halving any MLP there costs 1.6-2.8% output error; removing any block is far more expensive.
 - 4.6% of the parameters (the camera decoder) only serve the camera-pose outputs, which monocular depth does not need; the optimized model exports only the depth output.
+
+Every finding in the report records the evidence and the reasoning behind a decision. The first one, verbatim:
+
+> **F001: The deepest DPT projection pair is a 384-wide linear bottleneck that only needs ~32 channels**
+> - Status: applied (E001)
+> - Region: R108 (`/head/resize_layers.3/Conv` → `/head/layer4_rn/Conv`), replacement: width=32
+> - Local error: 0.0082 · Error increase: 0.124% · Saves: 1.42M parameters (5.5%), 358M MACs
+> - Confidence: medium (input coverage of `layer4_rn` is low because it sees only this pair's output)
+> - Evidence: pair without activation (`Conv → Conv`), so the 384 hidden channels are one linear map; `layer4_rn` output rank 5/64 and `resize_layers.3` output rank 12/384 at 99% energy; importance Gini 0.62. Ladder (quick): width 16/32/48/64/96 → 0.205/0.12/0.086/0.063/0.037%.
+> - Reasoning: the lowest-resolution DPT branch feeds a 64-channel fusion path; a 384×384 3×3 conv followed by a 384→64 3×3 conv is far more capacity than a 64-channel output can use. Width 32 instead of 16: going to 16 saves only 61k more parameters for +0.085% error (0.7M per 1%), worse than other candidates.
 
 Notes: the parameter reduction is 23.5% from 17 edits plus 4.6% from dropping the camera outputs. Part of the latency gain comes from the simplified fixed-shape graph alone (15.6 ms / 264 ms); the edits account for −10% on the GPU and −34% on the CPU. Calibration and test data are indoor scenes only.
 
@@ -79,6 +91,16 @@ Each optimized model is published under the license of its original (Apache-2.0 
 
 Everything is recorded in `report.md` (findings with evidence and reasoning, experiment log) and `edits.json` (a replayable edit log), both versioned with git. See the [design document](design_doc/design.md) for details.
 
+## Limitations
+
+- **Fixed input shapes.** The optimized model accepts only the input shape of the calibration data (378×504 for DA3, 256×256 for NAFNet).
+- **Three structured replacements:** remove a residual branch, reduce the hidden width of a linear pair, make a linear op low-rank. No quantization, no unstructured sparsity, no retraining.
+- **Partial coverage.** Regions are found for 2-D `Conv`, `MatMul` and `Gemm`. Other ops, attention heads and widths behind gated units (NAFNet's SimpleGate) stay unchanged. The network map in the report shows how much of a model is covered.
+- **Fewer parameters are not always faster.** NAFNet's savings sit in its 16×16 middle stack, so its latency did not change.
+- **Two architectures so far.** The core contains no model-specific code and is tested on small generated models, but real results exist for a ViT with a DPT head (DA3) and a convolutional U-Net (NAFNet) only.
+- **Findings hold for the calibration data.** DA3 was calibrated and tested on indoor scenes, NAFNet on SIDD smartphone noise.
+- **The decisions need Claude Code.** `smol` itself runs without it.
+
 ## Install as a Claude Code plugin
 
 This repository is a Claude Code plugin and its own marketplace. Requires [uv](https://docs.astral.sh/uv/) (an NVIDIA GPU is used automatically when available).
@@ -94,9 +116,11 @@ Runs on Linux (x86_64, aarch64), Windows (x64) and macOS (Apple Silicon, macOS 1
 
 In Claude Code, with the plugin enabled:
 
-1. Ask to set up a study for your model (the `setup-study` skill). You need the `.onnx` model and calibration data: one `<input_name>.npy` per model input, axis 0 = samples, already preprocessed. A few hundred samples are enough.
+1. Ask to set up a study for your model (the `setup-study` skill). You need the `.onnx` model and calibration data: one `<input_name>.npy` per model input, axis 0 = samples, already preprocessed. A few hundred samples are enough. If you only have raw files (e.g. a folder of images), Claude writes the conversion script with you.
 2. Ask to optimize it (the `optimize` skill). Claude reads the report, screens candidates, applies verified simplifications, and records every finding with its reasoning in `report.md`.
 3. The result: `report.md` (findings, evidence, combined result), `edits.json` (replayable edit log) and `optimized.onnx`.
+
+**Time and cost:** a study takes about 1.5 hours on a desktop GPU (RTX 3070 Ti). The whole NAFNet session, including data preparation, took 95 minutes and 61 Claude Opus requests: about 5.0M input tokens (98% of them read from the prompt cache) and 33k output tokens. The DA3 study took about 90 minutes. The first `smol` call sets up a 2.9 GB Python environment (2.2 GB of it CUDA libraries).
 
 The skills drive the command-line tool `smol`, which can also be used directly:
 

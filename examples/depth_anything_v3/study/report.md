@@ -371,19 +371,6 @@ To take more savings: `smol undo` is not needed; re-apply F018-F032 in order wit
 
 **Caveats:** calibration and evaluation data are indoor-only (NYUv2); low-confidence findings (F007, F013) should be re-checked on outdoor images before deployment. The exported model has only the `predicted_depth` output.
 
-### F001: <short title>
-- Status: proposed | verified | applied | rejected | superseded by F00x
-- Region: R0xx (<main node>), replacement: <remove | width=k | rank=r>
-- Local error: … · Error increase: … · Saves: … parameters, … MACs
-- Confidence: high | medium | low (input coverage …)
-- Evidence: <signals from sections 2-3 and experiments>
-- Reasoning: <why this chunk can be simplified, in the context of the whole network>
--->
-
-### Summary (session 1, in progress)
-
-The depth head and the last backbone blocks carry most of the redundancy. Seventeen edits remove 23.5% of the parameters and 12.8% of the MACs at 0.61% global error, with unchanged NYUv2 accuracy. Early and middle backbone MLPs are not redundant (halving one costs 1.6-2.8% global error), and removing any backbone branch is far too expensive (ablation errors 4-81%).
-
 ### F001: The deepest DPT projection pair is a 384-wide linear bottleneck that only needs ~32 channels
 - Status: applied (E001)
 - Region: R108 (`/head/resize_layers.3/Conv` → `/head/layer4_rn/Conv`), replacement: width=32
