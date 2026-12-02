@@ -20,9 +20,9 @@ The first example optimizes [Depth Anything 3 Small](https://huggingface.co/onnx
 | MACs (378×504 input) | 37.6G | **32.8G (−12.8%)** |
 | NYUv2 AbsRel ↓ | 0.10712 | 0.10714 |
 | NYUv2 δ1 ↑ | 0.88207 | 0.88216 |
-| Latency, RTX 3070 Ti | 17.8 ms | 14.0 ms |
-| Latency, CPU | 334 ms | 173 ms |
-| ONNX file | 104.7 MB | 86.5 MB |
+| Latency, RTX 3070 Ti | 17.8 ms | **14.0 ms (−21.3%)** |
+| Latency, CPU | 334 ms | **173 ms (−48.2%)** |
+| ONNX file | 104.7 MB | **86.5 MB (−17.4%)** |
 
 ![Depth maps of the original and the optimized model on NYUv2 test images](examples/depth_anything_v3/figures/comparison.jpg)
 
@@ -77,9 +77,9 @@ A second run used the plugin on [NAFNet](https://github.com/megvii-research/NAFN
 | MACs (256×256 input) | 63.2G | 61.6G (−2.6%) |
 | SIDD test PSNR ↑ | 40.016 dB | 39.961 dB (−0.055 dB) |
 | SIDD test SSIM ↑ | 0.9182 | 0.9178 |
-| Latency, RTX 3070 Ti | 32.7 ms | 32.1 ms |
-| Latency, CPU | 564 ms | 563 ms |
-| ONNX file | 465.7 MB | 390.2 MB |
+| Latency, RTX 3070 Ti | 32.7 ms | 32.1 ms (−1.8%) |
+| Latency, CPU | 564 ms | 563 ms (−0.2%) |
+| ONNX file | 465.7 MB | **390.2 MB (−16.2%)** |
 
 ![NAFNet denoising: noisy SIDD test crop, original and optimized output, ground truth, difference](examples/nafnet/figures/comparison.jpg)
 
