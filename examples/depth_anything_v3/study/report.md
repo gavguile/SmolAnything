@@ -350,7 +350,7 @@ Template:
 
 ### Summary (session 1)
 
-**Result:** 17 applied findings (F001-F017) plus dropping the outputs that are not evaluated give a model with **28.1% fewer parameters** (25.8M → 18.5M; 23.5% from the edits, 4.6% from the camera decoder that only serves `extrinsics`/`intrinsics`) and **12.8% fewer MACs**, at 0.53% global error (held-out 0.56%). **NYUv2 depth accuracy is unchanged:** AbsRel 0.10714 vs. 0.10712, δ1 0.88216 vs. 0.88207 (section 5). Latency on this machine (RTX 3070 Ti / CPU): 17.8 → 14.0 ms on the GPU, 334 → 173 ms on the CPU; of that, 15.6 ms / 264 ms comes from the simplified fixed-shape graph alone, so the edits account for −10% (GPU) and −34% (CPU). Model file 104.7 MB → 86.5 MB.
+**Result:** 17 applied findings (F001-F017) plus dropping the outputs that are not evaluated give a model with **28.1% fewer parameters** (25.8M → 18.5M; 23.5% from the edits, 4.6% from the camera decoder that only serves `extrinsics`/`intrinsics`) and **12.8% fewer MACs**, at 0.53% global error (held-out 0.56%). **NYUv2 depth accuracy is unchanged:** AbsRel 0.10714 vs. 0.10712, δ1 0.88216 vs. 0.88207 (section 5). Latency on this machine (RTX 3070 Ti / Ryzen 5 5600X), measured with `benchmark.py` (models run alternately): 14.4 → 11.7 ms on the GPU, 252 → 174 ms on the CPU; of that, 12.6 ms / 190 ms comes from the simplified fixed-shape graph alone, so the edits account for −7% (GPU) and −8% (CPU). (Corrected 2026-12-03: the first measurement ran the models one after the other while the CPU speed changed, and overstated the CPU speedup with 334 → 173 ms.) Model file 104.7 MB → 86.5 MB.
 
 **Where the redundancy is:**
 - **The DPT depth head** is heavily over-provisioned relative to its 64-channel fusion path: the deepest projection/resize pair needs ~32 of 384 channels (F001, 5.5% of all parameters at 0.12% error), the DPT projections are low-rank (F004, F014, F015), and the fusion residual units have slack.
@@ -709,4 +709,4 @@ delta1  0.88216
 - Decision: operating point F001-F017 (goal "as good"); `smol undo E018` (F018-F032 back to verified)
 - First `smol finalize` attempt was killed by the OS (out of memory); fitting rewritten to work from chunked second-order statistics, rerun succeeded (peak 5.6 GB before the rewrite)
 - `smol finalize` · reordered upstream-first: 0.611% → 0.533% (held-out 0.56%) · 28.1% fewer parameters, 12.8% fewer MACs · NYUv2 AbsRel 0.10714 (original 0.10712), δ1 0.88216 (0.88207)
-- Latency (batch 1, 378×504): GPU 17.8 → 14.0 ms, CPU 334 → 173 ms (simplified base alone: 15.6 / 264 ms)
+- Latency (batch 1, 378×504): GPU 17.8 → 14.0 ms, CPU 334 → 173 ms (simplified base alone: 15.6 / 264 ms) · corrected 2026-12-03: measured one model after the other; with the models run alternately (`benchmark.py`): GPU 14.4 → 11.7 ms, CPU 252 → 174 ms (simplified base 12.6 / 190 ms)

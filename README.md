@@ -22,8 +22,8 @@ The first example optimizes [Depth Anything 3 Small](https://huggingface.co/onnx
 | NYUv2 δ1 ↑ | 0.88207 | 0.88216 |
 | DIODE AbsRel ↓, indoor / outdoor | 0.10999 / 0.42684 | 0.11039 / 0.42477 |
 | DIODE δ1 ↑, indoor / outdoor | 0.87414 / 0.64284 | 0.87522 / 0.64149 |
-| Latency, RTX 3070 Ti | 17.8 ms | **14.0 ms (−21.3%)** |
-| Latency, CPU | 334 ms | **173 ms (−48.2%)** |
+| Latency, RTX 3070 Ti | 14.4 ms | **11.7 ms (−18.8%)** |
+| Latency, CPU (Ryzen 5 5600X) | 252 ms | **174 ms (−31.0%)** |
 | ONNX file | 104.7 MB | **86.5 MB (−17.4%)** |
 
 ![Depth maps of the original and the optimized model on NYUv2 test images](examples/depth_anything_v3/figures/comparison.jpg)
@@ -47,7 +47,7 @@ Every finding in the report records the evidence and the reasoning behind a deci
 > - Evidence: pair without activation (`Conv → Conv`), so the 384 hidden channels are one linear map; `layer4_rn` output rank 5/64 and `resize_layers.3` output rank 12/384 at 99% energy; importance Gini 0.62. Ladder (quick): width 16/32/48/64/96 → 0.205/0.12/0.086/0.063/0.037%.
 > - Reasoning: the lowest-resolution DPT branch feeds a 64-channel fusion path; a 384×384 3×3 conv followed by a 384→64 3×3 conv is far more capacity than a 64-channel output can use. Width 32 instead of 16: going to 16 saves only 61k more parameters for +0.085% error (0.7M per 1%), worse than other candidates.
 
-Notes: the parameter reduction is 23.5% from 17 edits plus 4.6% from dropping the camera outputs. Part of the latency gain comes from the simplified fixed-shape graph alone (15.6 ms / 264 ms); the edits account for −10% on the GPU and −34% on the CPU.
+Notes: the parameter reduction is 23.5% from 17 edits plus 4.6% from dropping the camera outputs. Part of the latency gain comes from the simplified fixed-shape graph alone (12.6 ms on the GPU, 190 ms on the CPU); the edits account for −7% on the GPU and −8% on the CPU. Latencies are medians from `benchmark.py` (batch 1, ONNX Runtime), which runs the models alternately so that changes of the machine's speed affect all of them alike.
 
 [DIODE](https://diode-dataset.org) is an independent test set: 325 indoor and 446 outdoor scenes that neither the optimization nor the choice of limits ever saw, scored with the same protocol as NYUv2. The calibration data are indoor scenes only, yet the optimized model matches the original outdoors as well. The low outdoor numbers belong to the original model and the protocol: with alignment in depth space, published results on the full DIODE validation set are in the same range (δ1 0.63-0.78, AbsRel 0.18-0.38 in Table 1 of [Marigold](https://arxiv.org/abs/2312.02145)). The Depth Anything papers align in disparity space and report higher numbers.
 
@@ -83,8 +83,8 @@ A second run used the plugin on [NAFNet](https://github.com/megvii-research/NAFN
 | SIDD test SSIM ↑ | 0.9182 | 0.9178 |
 | PolyU PSNR ↑ (91 crops, see below) | 36.789 dB | 36.783 dB (−0.006 dB) |
 | PolyU SSIM ↑ (91 crops) | 0.9546 | 0.9546 |
-| Latency, RTX 3070 Ti | 32.7 ms | 32.1 ms (−1.8%) |
-| Latency, CPU | 564 ms | 563 ms (−0.2%) |
+| Latency, RTX 3070 Ti | 32.6 ms | 32.0 ms (−1.8%) |
+| Latency, CPU (Ryzen 5 5600X) | 703 ms | 700 ms (−0.4%) |
 | ONNX file | 465.7 MB | **390.2 MB (−16.2%)** |
 
 ![NAFNet denoising: noisy SIDD test crop, original and optimized output, ground truth, difference](examples/nafnet/figures/comparison.jpg)
@@ -177,6 +177,7 @@ bin/smol finalize examples/depth_anything_v3/study                      # replay
 uv run --group examples examples/depth_anything_v3/make_figure.py      # the comparison figure above
 uv run --group examples examples/depth_anything_v3/download_diode.py   # DIODE validation set (2.6 GB) -> examples/depth_anything_v3/data/diode/
 uv run --group examples examples/depth_anything_v3/evaluate_diode.py --model examples/depth_anything_v3/study/optimized.onnx   # independent test set
+uv run --group examples examples/depth_anything_v3/benchmark.py       # latency on the GPU and the CPU
 ```
 
 `calibrate_limits.py` reproduces the sweep of 79 single edits behind the default limits (results in `study/calibration.json`): every edit with up to 1% global error changed NYUv2 AbsRel by at most 0.001, and up to 3% global error the change stayed below 0.005.
